@@ -3,10 +3,8 @@ import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 
 /**
- * Landing page placeholder (Phase 1).
- * Real marketing copy, feed, and feature sections belong to later phases.
- * This page intentionally only introduces VBook and links to /login and
- * /register (routes to be built by the auth phase).
+ * Landing page.
+ * Introduces VBook and links to /login and /register.
  */
 export default function Home() {
   return (
@@ -29,12 +27,12 @@ export default function Home() {
           </Button>
         </div>
         <p className="mt-6 text-sm text-muted-foreground">
-          Phase 1: foundation only — feed, friends, messaging, and admin
-          arrive in later phases.
+          Free for your whole school — register with your email and the
+          admin approves your account.
         </p>
       </main>
       <footer className="border-t py-6 text-center text-sm text-muted-foreground">
-        VBook — Phase 1 scaffold
+        VBook — the social network for your school
       </footer>
     </div>
   );
