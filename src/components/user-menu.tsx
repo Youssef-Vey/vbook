@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { LogOut, Moon, Settings, Shield, Sun, User } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -40,12 +40,16 @@ function initials(name: string | null, username: string): string {
  */
 export function UserMenu() {
   const router = useRouter();
+  const pathname = usePathname();
   const [me, setMe] = useState<MeUser | null>(null);
   const [theme, setTheme] = useState<Theme>("light");
   const [loggingOut, setLoggingOut] = useState(false);
 
+  // Re-fetch the profile whenever the page changes or the profile is
+  // updated (e.g. a new avatar saved in Settings): the header lives in the
+  // app layout, so it does not remount on client-side navigation and would
+  // otherwise keep showing the old avatar until a full reload.
   useEffect(() => {
-    setTheme(getStoredTheme());
     let cancelled = false;
     fetch("/api/auth/me")
       .then((r) => (r.ok ? r.json() : null))
@@ -57,6 +61,22 @@ export function UserMenu() {
       });
     return () => {
       cancelled = true;
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    setTheme(getStoredTheme());
+    const onProfileUpdated = () => {
+      fetch("/api/auth/me")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: { user?: MeUser } | null) => {
+          if (data?.user) setMe(data.user);
+        })
+        .catch(() => undefined);
+    };
+    window.addEventListener("veebook:profile-updated", onProfileUpdated);
+    return () => {
+      window.removeEventListener("veebook:profile-updated", onProfileUpdated);
     };
   }, []);
 

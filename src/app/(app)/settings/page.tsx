@@ -282,6 +282,7 @@ export default function SettingsPage() {
         return;
       }
       setSaved("Profile saved.");
+      window.dispatchEvent(new Event("veebook:profile-updated"));
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
@@ -308,6 +309,7 @@ export default function SettingsPage() {
         return;
       }
       setSaved("Profile saved.");
+      window.dispatchEvent(new Event("veebook:profile-updated"));
     } catch {
       setError("Photo uploaded, but it could not be saved to your profile. Try saving again.");
     } finally {
