@@ -10,7 +10,7 @@ import { ProfilePosts } from "./profile-posts";
 
 /**
  * GET /profile/[username] — profile page.
- * Shows avatar, cover, bio, class/department, joined date, friend + post
+ * Shows avatar, cover, bio, branch, joined date, friend + post
  * counts, friend/message actions (Add Friend / Request sent / Friends +
  * Message — Facebook-style), and the user's posts rendered with the same
  * interactive PostCard as the home feed (like / comment / share), plus a

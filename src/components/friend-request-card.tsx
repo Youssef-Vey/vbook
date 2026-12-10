@@ -56,8 +56,8 @@ export function FriendRequestCard({
 
   return (
     <Card>
-      <CardContent className="flex items-center gap-3 pt-6">
-        <Avatar>
+      <CardContent className="flex flex-wrap items-center gap-3 pt-6">
+        <Avatar className="shrink-0">
           <AvatarImage src={other.avatarUrl ?? undefined} />
           <AvatarFallback>{initials(other)}</AvatarFallback>
         </Avatar>
@@ -71,7 +71,7 @@ export function FriendRequestCard({
           </p>
         </div>
         {direction === "received" ? (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => act("ACCEPT")} disabled={busy}>
               <Check /> Accept
             </Button>
@@ -127,8 +127,8 @@ export function FriendSuggestionCard({
 
   return (
     <Card>
-      <CardContent className="flex items-center gap-3 pt-6">
-        <Avatar>
+      <CardContent className="flex flex-wrap items-center gap-3 pt-6">
+        <Avatar className="shrink-0">
           <AvatarImage src={user.avatarUrl ?? undefined} />
           <AvatarFallback>{initials(user)}</AvatarFallback>
         </Avatar>

@@ -46,24 +46,24 @@ export function GroupCard({
   return (
     <Card>
       <CardHeader className="space-y-1 pb-3">
-        <div className="flex items-center gap-2">
-          <CardTitle className="text-base">
+        <div className="flex min-w-0 items-center gap-2">
+          <CardTitle className="min-w-0 flex-1 truncate text-base">
             <Link href={`/groups/${group.id}`} className="hover:underline">
               {group.name}
             </Link>
           </CardTitle>
           {group.privacy === "PRIVATE" ? (
-            <Badge variant="secondary"><Lock className="mr-1 size-3" /> Private</Badge>
+            <Badge variant="secondary" className="shrink-0"><Lock className="mr-1 size-3" /> Private</Badge>
           ) : (
-            <Badge variant="outline">Public</Badge>
+            <Badge variant="outline" className="shrink-0">Public</Badge>
           )}
-          {group.myRole === "ADMIN" && <Badge>Admin</Badge>}
+          {group.myRole === "ADMIN" && <Badge className="shrink-0">Admin</Badge>}
         </div>
         {group.description && (
           <p className="line-clamp-2 text-sm text-muted-foreground">{group.description}</p>
         )}
       </CardHeader>
-      <CardContent className="flex items-center justify-between">
+      <CardContent className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-1 text-sm text-muted-foreground">
           <Users className="size-4" /> {group.memberCount} member{group.memberCount === 1 ? "" : "s"}
           {" · "}

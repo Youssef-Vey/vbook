@@ -35,7 +35,7 @@ function CommentItem({
   }
 
   return (
-    <div className={depth > 0 ? "ml-8 border-l pl-3" : ""}>
+    <div className={depth > 0 ? "ml-4 border-l pl-3 sm:ml-8" : ""}>
       <div className="flex gap-2">
         <Avatar className="h-8 w-8">
           <AvatarImage src={comment.author.avatarUrl ?? undefined} />

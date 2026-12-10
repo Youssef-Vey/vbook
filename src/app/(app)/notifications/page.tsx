@@ -135,7 +135,9 @@ export default function NotificationsPage() {
       </div>
 
       <Tabs value={filter} onValueChange={setFilter}>
-        <TabsList className="flex flex-wrap">
+        {/* TabsList is fixed h-10 by default, which clips wrapped rows —
+            these 7 filters wrap on phones, so let the height grow. */}
+        <TabsList className="flex h-auto w-full flex-wrap justify-start">
           {FILTERS.map((f) => (
             <TabsTrigger key={f.value} value={f.value}>
               {f.label}

@@ -147,8 +147,8 @@ export function GroupDetailClient({ groupId, userId }: { groupId: string; userId
       <Card>
         <CardHeader>
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <CardTitle className="flex items-center gap-2 text-xl">
+            <div className="min-w-0">
+              <CardTitle className="flex flex-wrap items-center gap-2 break-words text-xl">
                 {group.name}
                 {group.privacy === "PRIVATE" ? (
                   <Badge variant="secondary"><Lock className="mr-1 size-3" /> Private</Badge>
@@ -166,9 +166,9 @@ export function GroupDetailClient({ groupId, userId }: { groupId: string; userId
               </p>
             </div>
             {isAdmin ? (
-              <Badge><Shield className="mr-1 size-3" /> Admin</Badge>
+              <Badge className="shrink-0"><Shield className="mr-1 size-3" /> Admin</Badge>
             ) : (
-              <Button onClick={toggleJoin} disabled={busy} variant={isMember ? "outline" : "default"}>
+              <Button onClick={toggleJoin} disabled={busy} variant={isMember ? "outline" : "default"} className="shrink-0">
                 {isMember ? "Leave group" : "Join group"}
               </Button>
             )}

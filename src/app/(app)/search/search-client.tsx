@@ -92,10 +92,10 @@ export function SearchClient({ userId }: { userId: string }) {
 
       <Tabs value={type} onValueChange={(v) => setType(v as SearchType)}>
         <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="users">People</TabsTrigger>
-          <TabsTrigger value="posts">Posts</TabsTrigger>
-          <TabsTrigger value="groups">Groups</TabsTrigger>
-          <TabsTrigger value="classes">Classes</TabsTrigger>
+          <TabsTrigger value="users" className="px-1 text-xs sm:px-3 sm:text-sm">People</TabsTrigger>
+          <TabsTrigger value="posts" className="px-1 text-xs sm:px-3 sm:text-sm">Posts</TabsTrigger>
+          <TabsTrigger value="groups" className="px-1 text-xs sm:px-3 sm:text-sm">Groups</TabsTrigger>
+          <TabsTrigger value="classes" className="px-1 text-xs sm:px-3 sm:text-sm">Classes</TabsTrigger>
         </TabsList>
       </Tabs>
 

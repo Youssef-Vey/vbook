@@ -175,17 +175,17 @@ export function PostCard({
   return (
     <Card className="overflow-hidden">
       <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-3">
-        <div className="flex items-center gap-3">
-          <Avatar>
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar className="shrink-0">
             <AvatarImage src={local.author.avatarUrl ?? undefined} />
             <AvatarFallback>{initials(local.author)}</AvatarFallback>
           </Avatar>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <Link href={`/profile/${local.author.username}`} className="font-semibold hover:underline">
+              <Link href={`/profile/${local.author.username}`} className="truncate font-semibold hover:underline">
                 {local.author.name ?? local.author.username}
               </Link>
-              {local.isAnnouncement && <Badge variant="secondary">Announcement</Badge>}
+              {local.isAnnouncement && <Badge variant="secondary" className="shrink-0">Announcement</Badge>}
             </div>
             <p className="text-xs text-muted-foreground">
               @{local.author.username}
@@ -267,8 +267,11 @@ export function PostCard({
           </div>
         )}
 
-        <div className="flex items-center gap-1 border-t pt-2">
-          <div className="flex items-center gap-1">
+        {/* Action bar wraps on phones: Like + reaction icons on one line,
+            Comment / Share / Save drop to the next line instead of
+            overflowing the card (the whole row is wider than 390px). */}
+        <div className="flex flex-wrap items-center gap-1 border-t pt-2">
+          <div className="flex flex-wrap items-center gap-1">
             <Button
               variant={local.myReaction ? "secondary" : "ghost"}
               size="sm"

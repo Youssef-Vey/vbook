@@ -135,10 +135,10 @@ export function FriendsClient({ userId }: { userId: string }) {
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
         <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="received">Received ({received.length})</TabsTrigger>
-          <TabsTrigger value="sent">Sent ({sent.length})</TabsTrigger>
-          <TabsTrigger value="friends">Friends ({friends.length})</TabsTrigger>
-          <TabsTrigger value="suggestions">Suggestions</TabsTrigger>
+          <TabsTrigger value="received" className="px-1 text-xs sm:px-3 sm:text-sm">Received ({received.length})</TabsTrigger>
+          <TabsTrigger value="sent" className="px-1 text-xs sm:px-3 sm:text-sm">Sent ({sent.length})</TabsTrigger>
+          <TabsTrigger value="friends" className="px-1 text-xs sm:px-3 sm:text-sm">Friends ({friends.length})</TabsTrigger>
+          <TabsTrigger value="suggestions" className="px-1 text-xs sm:px-3 sm:text-sm">Suggestions</TabsTrigger>
         </TabsList>
 
         <TabsContent value="received" className="space-y-3">
@@ -188,7 +188,7 @@ export function FriendsClient({ userId }: { userId: string }) {
           ) : (
             friends.map((f) => (
               <Card key={f.id}>
-                <CardContent className="flex items-center gap-3 pt-6">
+                <CardContent className="flex flex-wrap items-center gap-3 pt-6">
                   <Avatar>
                     <AvatarImage src={f.avatarUrl ?? undefined} />
                     <AvatarFallback>{initials(f)}</AvatarFallback>

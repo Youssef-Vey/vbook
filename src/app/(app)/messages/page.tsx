@@ -3,12 +3,14 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { io, type Socket } from "socket.io-client";
+import { ArrowLeft } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ConversationList } from "@/components/conversation-list";
 import { MessageThread } from "@/components/message-thread";
 import { SOCKET_EVENTS } from "@/lib/socket-events";
+import { cn } from "@/lib/utils";
 import { initials, type PublicUser } from "@/components/feed-types";
 import type { ConversationListItem, MessageItem } from "@/lib/messaging";
 
@@ -342,9 +344,17 @@ function MessagesPageInner() {
     ]),
   ];
 
+  // Mobile shows ONE pane at a time (list OR thread) — stacking both in
+  // a single-column grid pushed the chat below the fold and overflowed
+  // the viewport height. Desktop keeps both side by side.
   return (
     <div className="grid h-[calc(100vh-7rem)] gap-4 md:grid-cols-[320px_1fr]">
-      <Card className="flex flex-col overflow-hidden">
+      <Card
+        className={cn(
+          "flex flex-col overflow-hidden",
+          selectedId ? "hidden md:flex" : "flex",
+        )}
+      >
         <div className="shrink-0 border-b px-4 py-3">
           <h1 className="text-lg font-semibold">Messages</h1>
           {socketConnected && (
@@ -393,19 +403,34 @@ function MessagesPageInner() {
         </div>
       </Card>
 
-      <Card className="flex flex-col overflow-hidden">
+      <Card
+        className={cn(
+          "flex flex-col overflow-hidden",
+          selectedId ? "flex" : "hidden md:flex",
+        )}
+      >
         {selected ? (
           <>
-            <div className="border-b px-4 py-3">
-              <h2 className="font-medium">
-                {selected.otherUser?.name ?? selected.otherUser?.username ?? "Chat"}
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                {selected.otherUser &&
-                effectiveOnlineIds.includes(selected.otherUser.id)
-                  ? "Online"
-                  : "Offline"}
-              </p>
+            <div className="flex items-center gap-2 border-b px-3 py-3 sm:px-4">
+              <button
+                type="button"
+                aria-label="Back to conversations"
+                onClick={() => router.push("/messages")}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-accent md:hidden"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </button>
+              <div className="min-w-0">
+                <h2 className="truncate font-medium">
+                  {selected.otherUser?.name ?? selected.otherUser?.username ?? "Chat"}
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  {selected.otherUser &&
+                  effectiveOnlineIds.includes(selected.otherUser.id)
+                    ? "Online"
+                    : "Offline"}
+                </p>
+              </div>
             </div>
             <div
               className="min-h-0 flex-1"

@@ -66,7 +66,7 @@ export function BottomNavLinks({
               href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex flex-col items-center gap-1 py-2 text-[11px]",
+                "flex min-w-0 flex-col items-center gap-1 whitespace-nowrap py-2 text-[10px]",
                 active ? "font-semibold text-primary" : "text-muted-foreground",
               )}
             >

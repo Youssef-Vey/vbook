@@ -27,7 +27,7 @@ function initials(name: string | null, username: string): string {
     .toUpperCase();
 }
 
-/** Profile header: cover, avatar, bio, class/department, counts.
+/** Profile header: cover, avatar, bio, branch, counts.
  * `actions` renders next to "Edit profile" — e.g. the friend/message
  * buttons (ProfileActions) on someone else's profile. */
 export function ProfileCard({
@@ -81,7 +81,6 @@ export function ProfileCard({
           <p className="text-sm text-muted-foreground">@{user.username}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Badge variant="secondary">{user.role}</Badge>
-            {user.className ? <Badge variant="outline">Class: {user.className}</Badge> : null}
             {user.department ? (
               <Badge variant="outline">{user.department}</Badge>
             ) : null}

@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 /**
- * /settings — edit profile (name, bio, class, department, school ID,
+ * /settings — edit profile (name, bio, branch, school ID,
  * avatar / cover photos) and change password.
  *
  * Photos can be uploaded from a file (POST /api/upload, folders
@@ -222,7 +222,6 @@ export default function SettingsPage() {
   const [form, setForm] = useState({
     name: "",
     bio: "",
-    className: "",
     department: "",
     schoolId: "",
     avatarUrl: "",
@@ -247,7 +246,6 @@ export default function SettingsPage() {
         setForm({
           name: data.user.name ?? "",
           bio: data.user.bio ?? "",
-          className: data.user.className ?? "",
           department: data.user.department ?? "",
           schoolId: data.user.schoolId ?? "",
           avatarUrl: data.user.avatarUrl ?? "",
@@ -410,15 +408,14 @@ export default function SettingsPage() {
                 placeholder="Tell your classmates a little about yourself…"
               />
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="className">Class</Label>
-                <Input id="className" value={form.className} onChange={(e) => set("className", e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="department">Department</Label>
-                <Input id="department" value={form.department} onChange={(e) => set("department", e.target.value)} />
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="department">Branch</Label>
+              <Input
+                id="department"
+                value={form.department}
+                onChange={(e) => set("department", e.target.value)}
+                placeholder="e.g. Science"
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="schoolId">School ID</Label>
