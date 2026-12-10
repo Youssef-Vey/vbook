@@ -102,7 +102,7 @@ export default function RegisterPage() {
             required
             value={form.username}
             onChange={(e) => set("username", e.target.value)}
-            placeholder="janedoe (letters, numbers, _)"
+            placeholder="e.g. janedoe"
           />
         </div>
         <div className="space-y-2">
@@ -127,7 +127,7 @@ export default function RegisterPage() {
               required
               value={form.password}
               onChange={(e) => set("password", e.target.value)}
-              placeholder="Min. 8 chars, letter + number"
+              placeholder="Min. 8 characters"
             />
           </div>
           <div className="space-y-2">
