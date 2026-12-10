@@ -162,7 +162,7 @@ export default function RegisterPage() {
             required
             value={form.department}
             onChange={(e) => set("department", e.target.value)}
-            placeholder="e.g. AAOC"
+            placeholder="e.g. Science"
           />
         </div>
         <Button type="submit" className="w-full" disabled={loading}>
