@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { NotificationBell } from "@/components/notification-bell";
+import { PresenceHeartbeat } from "@/components/presence-heartbeat";
 import { BottomNav } from "@/components/bottom-nav";
 import { AppNav } from "@/components/app-nav";
 import { HeaderSearch } from "@/components/header-search";
@@ -21,6 +22,7 @@ export default function AppLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <div className="min-h-screen bg-background">
+      <PresenceHeartbeat />
       <header className="sticky top-0 z-40 w-full border-b bg-card shadow-sm">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-2">

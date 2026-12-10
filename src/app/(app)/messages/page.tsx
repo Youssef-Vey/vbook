@@ -57,23 +57,29 @@ function MessagesPageInner() {
     }
   }, []);
 
-  const refreshMessages = useCallback(async (conversationId: string) => {
-    setLoadingMsgs(true);
-    try {
-      const res = await fetch(
-        `/api/conversations/${conversationId}/messages?limit=50`
-      );
-      if (!res.ok) return;
-      const data: { messages: MessageItem[] } = await res.json();
-      setMessages(data.messages ?? []);
-      // Viewing the thread marks it read (read receipts).
-      await fetch(`/api/conversations/${conversationId}/messages`, {
-        method: "PATCH",
-      });
-    } finally {
-      setLoadingMsgs(false);
-    }
-  }, []);
+  // Background polls must be silent: only the initial load of a
+  // conversation shows "Loading messages…". A poll that flashed the
+  // loading state every 5s made the whole thread visibly refresh.
+  const refreshMessages = useCallback(
+    async (conversationId: string, opts?: { silent?: boolean }) => {
+      if (!opts?.silent) setLoadingMsgs(true);
+      try {
+        const res = await fetch(
+          `/api/conversations/${conversationId}/messages?limit=50`
+        );
+        if (!res.ok) return;
+        const data: { messages: MessageItem[] } = await res.json();
+        setMessages(data.messages ?? []);
+        // Viewing the thread marks it read (read receipts).
+        await fetch(`/api/conversations/${conversationId}/messages`, {
+          method: "PATCH",
+        });
+      } finally {
+        if (!opts?.silent) setLoadingMsgs(false);
+      }
+    },
+    []
+  );
 
   // Initial conversation list + my own id (to hide myself from new-message search).
   useEffect(() => {
@@ -251,12 +257,14 @@ function MessagesPageInner() {
   }, [selectedId, socketConnected]);
 
   // Polling fallback: every 5s while the socket is disconnected.
+  // The message poll is silent — it swaps the list in place with no
+  // loading flash and no scroll jump.
   useEffect(() => {
     if (socketConnected) return;
     const timer = setInterval(() => {
       void refreshConversations();
       const id = selectedIdRef.current;
-      if (id) void refreshMessages(id);
+      if (id) void refreshMessages(id, { silent: true });
     }, 5000);
     return () => clearInterval(timer);
   }, [socketConnected, refreshConversations, refreshMessages]);
@@ -321,14 +329,27 @@ function MessagesPageInner() {
 
   const selected = conversations.find((c) => c.id === selectedId) ?? null;
 
+  // Online ids = socket presence (when connected) UNION polling-based
+  // presence from the conversation list (isOnline from lastSeenAt).
+  // The socket alone left everyone "Offline" on Vercel, where it never
+  // connects; the polling signal works with it disconnected.
+  const effectiveOnlineIds = [
+    ...new Set([
+      ...onlineIds,
+      ...conversations
+        .filter((c) => c.isOnline && c.otherUser)
+        .map((c) => c.otherUser!.id),
+    ]),
+  ];
+
   return (
     <div className="grid h-[calc(100vh-7rem)] gap-4 md:grid-cols-[320px_1fr]">
       <Card className="flex flex-col overflow-hidden">
         <div className="shrink-0 border-b px-4 py-3">
           <h1 className="text-lg font-semibold">Messages</h1>
-          <p className="text-xs text-muted-foreground">
-            {socketConnected ? "● Live" : "○ Polling every 5s"}
-          </p>
+          {socketConnected && (
+            <p className="text-xs text-muted-foreground">● Live</p>
+          )}
         </div>
         <div className="shrink-0 border-b px-3 py-2">
           <Input
@@ -366,7 +387,7 @@ function MessagesPageInner() {
             conversations={conversations}
             selectedId={selectedId}
             onSelect={selectConversation}
-            onlineUserIds={onlineIds}
+            onlineUserIds={effectiveOnlineIds}
             loading={loadingConvs}
           />
         </div>
@@ -381,7 +402,7 @@ function MessagesPageInner() {
               </h2>
               <p className="text-xs text-muted-foreground">
                 {selected.otherUser &&
-                onlineIds.includes(selected.otherUser.id)
+                effectiveOnlineIds.includes(selected.otherUser.id)
                   ? "Online"
                   : "Offline"}
               </p>

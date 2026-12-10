@@ -171,11 +171,6 @@ export function MessageThread({
       </div>
 
       <div className="border-t p-3">
-        {!socketConnected && (
-          <p className="mb-2 text-xs text-muted-foreground">
-            Realtime is off — messages refresh automatically every few seconds.
-          </p>
-        )}
         {showImageField && (
           <Input
             className="mb-2"

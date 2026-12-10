@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUserId } from "@/lib/session";
+import { isOnline } from "@/lib/presence";
 import { createConversationSchema } from "@/lib/validations/messaging";
 import {
   countUnreadMessages,
@@ -14,8 +15,12 @@ import {
 
 /**
  * GET /api/conversations — my conversations, newest activity first.
- * Each item carries the other participant, the last message and the
- * unread count (messages from the other user after my lastReadAt).
+ * Each item carries the other participant, the last message, the
+ * unread count (messages from the other user after my lastReadAt) and
+ * `isOnline` for the other participant (polling-based presence: their
+ * lastSeenAt within the last 2 minutes — see src/lib/presence.ts).
+ * Only the Online/Offline boolean leaves the API, never the raw
+ * lastSeenAt timestamp.
  * Query: ?limit= (default 20, max 100).
  *
  * POST /api/conversations — create (or return the existing) 1:1
@@ -38,7 +43,9 @@ export async function GET(req: Request) {
       conversation: {
         include: {
           members: {
-            include: { user: { select: publicUserSelect } },
+            // lastSeenAt is needed only to compute the other user's
+            // isOnline boolean; the raw timestamp never leaves the API.
+            include: { user: { select: { ...publicUserSelect, lastSeenAt: true } } },
           },
           messages: {
             where: { deletedAt: null },
@@ -77,6 +84,7 @@ export async function GET(req: Request) {
       otherUser: other ? other.user : null,
       lastMessage,
       unreadCount: countUnreadMessages(recent, userId, m.lastReadAt),
+      isOnline: other ? isOnline(other.user.lastSeenAt) : false,
     });
   }
 

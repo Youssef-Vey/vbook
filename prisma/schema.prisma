@@ -137,6 +137,10 @@ model User {
   privacy       Privacy       @default(PUBLIC)
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
+  /** Last activity heartbeat (see POST /api/presence). A user counts as
+   * "Online" when this is within the last 2 minutes (see isOnline in
+   * src/lib/presence.ts). Null = never seen online. */
+  lastSeenAt    DateTime?
 
   profile       UserProfile?
   accounts      Account[]

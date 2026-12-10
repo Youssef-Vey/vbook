@@ -30,6 +30,9 @@ export type ConversationListItem = {
   otherUser: PublicUser | null;
   lastMessage: MessageItem | null;
   unreadCount: number;
+  /** True when the other user heartbeated within the online window
+   * (see isOnline in src/lib/presence.ts). */
+  isOnline: boolean;
 };
 
 /** Never leak passwordHash — only these fields leave the API. */
