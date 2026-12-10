@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Moon, Settings, Sun, User } from "lucide-react";
+import { LogOut, Moon, Settings, Shield, Sun, User } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +20,7 @@ interface MeUser {
   name: string | null;
   username: string;
   avatarUrl: string | null;
+  role: string | null;
 }
 
 function initials(name: string | null, username: string): string {
@@ -114,6 +115,13 @@ export function UserMenu() {
             <Settings /> Settings
           </Link>
         </DropdownMenuItem>
+        {me?.role === "ADMIN" || me?.role === "SUPER_ADMIN" ? (
+          <DropdownMenuItem asChild>
+            <Link href="/admin">
+              <Shield /> Admin dashboard
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem
           onClick={() => setTheme(toggleTheme())}
         >
