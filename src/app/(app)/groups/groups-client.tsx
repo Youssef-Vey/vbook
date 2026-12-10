@@ -100,7 +100,7 @@ export function GroupsClient() {
             <Label htmlFor="group-name">Name</Label>
             <Input
               id="group-name"
-              placeholder="e.g. AAOC201 Study Group"
+              placeholder="e.g. Football Fans"
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={100}
