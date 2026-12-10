@@ -76,6 +76,7 @@ export default function AdminUsersClient() {
   const [className, setClassName] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [roleDrafts, setRoleDrafts] = useState<Record<string, Role>>({});
   // Draft permission sets, only shown when the draft role is ADMIN and
@@ -126,6 +127,50 @@ export default function AdminUsersClient() {
   useEffect(() => {
     void load(1);
   }, [load]);
+
+  /**
+   * Download the users matching the current filters as a CSV file
+   * (GET /api/admin/users/export). The filename comes from the server's
+   * Content-Disposition header when present.
+   */
+  async function exportCsv() {
+    setExporting(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      if (q.trim()) params.set("q", q.trim());
+      if (role) params.set("role", role);
+      if (status) params.set("status", status);
+      if (className.trim()) params.set("className", className.trim());
+      const res = await fetch(`/api/admin/users/export?${params}`);
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setError(data?.error ?? `Export failed (${res.status})`);
+        return;
+      }
+      const filename =
+        res.headers
+          .get("Content-Disposition")
+          ?.match(/filename="([^"]+)"/)?.[1] ?? "veebook-users.csv";
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(
+        err instanceof Error ? `Export failed: ${err.message}` : "Export failed"
+      );
+    } finally {
+      setExporting(false);
+    }
+  }
 
   async function act(
     user: AdminUser,
@@ -228,6 +273,13 @@ export default function AdminUsersClient() {
             />
           </div>
           <Button onClick={() => void load(1)}>Search</Button>
+          <Button
+            variant="outline"
+            onClick={() => void exportCsv()}
+            disabled={exporting}
+          >
+            {exporting ? "Exporting…" : "Export CSV"}
+          </Button>
         </CardContent>
       </Card>
 

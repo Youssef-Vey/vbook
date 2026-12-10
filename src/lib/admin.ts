@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import type { AccountStatus, Role } from "@prisma/client";
+import type { AccountStatus, Prisma, Role } from "@prisma/client";
 import { writeAudit, AUDIT_ACTIONS } from "@/lib/audit";
 import {
   allAdminScopes,
@@ -216,6 +216,38 @@ export const publicUserSelect = {
   createdAt: true,
   updatedAt: true,
 } as const;
+
+/** Filters shared by the admin users list and the CSV export. */
+export interface AdminUserFilters {
+  q?: string;
+  role?: Role;
+  status?: AccountStatus;
+  className?: string;
+}
+
+/**
+ * Build the Prisma `where` for the admin users list / export from the
+ * validated query filters. `q` matches name, username or email
+ * (case-insensitive, parameterised `contains` — no raw SQL). Kept in one
+ * place so the table and the export can never drift apart.
+ */
+export function buildAdminUserWhere(
+  filters: AdminUserFilters
+): Prisma.UserWhereInput {
+  const { q, role, status, className } = filters;
+  const where: Prisma.UserWhereInput = {};
+  if (role) where.role = role;
+  if (status) where.status = status;
+  if (className) where.className = { contains: className, mode: "insensitive" };
+  if (q) {
+    where.OR = [
+      { name: { contains: q, mode: "insensitive" } },
+      { username: { contains: q, mode: "insensitive" } },
+      { email: { contains: q, mode: "insensitive" } },
+    ];
+  }
+  return where;
+}
 
 export interface AdminStats {
   users: {

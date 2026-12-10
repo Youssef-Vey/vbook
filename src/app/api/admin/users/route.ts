@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import {
+  buildAdminUserWhere,
   paginationMeta,
   parsePagination,
   publicUserSelect,
@@ -51,17 +51,9 @@ export async function GET(req: Request) {
       new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
     );
 
-    const where: Prisma.UserWhereInput = {};
-    if (role) where.role = role;
-    if (status) where.status = status;
-    if (className) where.className = { contains: className, mode: "insensitive" };
-    if (q) {
-      where.OR = [
-        { name: { contains: q, mode: "insensitive" } },
-        { username: { contains: q, mode: "insensitive" } },
-        { email: { contains: q, mode: "insensitive" } },
-      ];
-    }
+    // Same filters as the CSV export (src/app/api/admin/users/export) —
+    // buildAdminUserWhere is the single source of truth for both.
+    const where = buildAdminUserWhere({ q, role, status, className });
 
     const [users, total] = await db.$transaction([
       db.user.findMany({
