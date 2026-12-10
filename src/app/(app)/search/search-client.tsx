@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -13,8 +12,7 @@ import { FriendSuggestionCard } from "@/components/friend-request-card";
 import { PostCard } from "@/components/post-card";
 import { type FeedPost, type GroupSummary, type PublicUser } from "@/components/feed-types";
 
-type SearchType = "users" | "posts" | "groups" | "classes";
-type ClassResult = { className: string; memberCount: number };
+type SearchType = "users" | "posts" | "groups";
 
 export function SearchClient({ userId }: { userId: string }) {
   const searchParams = useSearchParams();
@@ -25,7 +23,6 @@ export function SearchClient({ userId }: { userId: string }) {
   const [users, setUsers] = useState<PublicUser[]>([]);
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [groups, setGroups] = useState<GroupSummary[]>([]);
-  const [classes, setClasses] = useState<ClassResult[]>([]);
   const [postCursor, setPostCursor] = useState<string | null>(null);
   const [hasMorePosts, setHasMorePosts] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -47,12 +44,10 @@ export function SearchClient({ userId }: { userId: string }) {
           users?: PublicUser[];
           posts?: FeedPost[];
           groups?: GroupSummary[];
-          classes?: ClassResult[];
           nextCursor?: string | null;
         };
         if (t === "users") setUsers(data.users ?? []);
         if (t === "groups") setGroups(data.groups ?? []);
-        if (t === "classes") setClasses(data.classes ?? []);
         if (t === "posts") {
           setPosts((prev) => (cursor ? [...prev, ...(data.posts ?? [])] : (data.posts ?? [])));
           setPostCursor(data.nextCursor ?? null);
@@ -70,7 +65,6 @@ export function SearchClient({ userId }: { userId: string }) {
       setUsers([]);
       setPosts([]);
       setGroups([]);
-      setClasses([]);
       return;
     }
     void runSearch(debounced, type);
@@ -83,7 +77,7 @@ export function SearchClient({ userId }: { userId: string }) {
         <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           className="pl-9"
-          placeholder="Search people, posts, groups, classes…"
+          placeholder="Search people, posts, groups…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           autoFocus
@@ -91,17 +85,16 @@ export function SearchClient({ userId }: { userId: string }) {
       </div>
 
       <Tabs value={type} onValueChange={(v) => setType(v as SearchType)}>
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="users" className="px-1 text-xs sm:px-3 sm:text-sm">People</TabsTrigger>
           <TabsTrigger value="posts" className="px-1 text-xs sm:px-3 sm:text-sm">Posts</TabsTrigger>
           <TabsTrigger value="groups" className="px-1 text-xs sm:px-3 sm:text-sm">Groups</TabsTrigger>
-          <TabsTrigger value="classes" className="px-1 text-xs sm:px-3 sm:text-sm">Classes</TabsTrigger>
         </TabsList>
       </Tabs>
 
       {!debounced ? (
         <p className="text-sm text-muted-foreground">
-          Try a classmate&apos;s name, a word from a post, a group name, or a class like “AAOC201”.
+          Try a classmate&apos;s name, a word from a post, or a group name.
         </p>
       ) : loading && type !== "posts" ? (
         <Skeleton className="h-24 w-full" />
@@ -144,29 +137,12 @@ export function SearchClient({ userId }: { userId: string }) {
             </Button>
           )}
         </div>
-      ) : type === "groups" ? (
+      ) : (
         <div className="space-y-3">
           {groups.length === 0 ? (
             <p className="text-sm text-muted-foreground">No groups found for “{debounced}”.</p>
           ) : (
             groups.map((g) => <GroupCard key={g.id} group={g} />)
-          )}
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {classes.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No classes found for “{debounced}”.</p>
-          ) : (
-            classes.map((c) => (
-              <Card key={c.className}>
-                <CardContent className="flex items-center justify-between pt-6">
-                  <p className="font-semibold">{c.className}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {c.memberCount} member{c.memberCount === 1 ? "" : "s"}
-                  </p>
-                </CardContent>
-              </Card>
-            ))
           )}
         </div>
       )}

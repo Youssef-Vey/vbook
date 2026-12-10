@@ -12,11 +12,10 @@ import {
 } from "@/lib/api";
 
 /**
- * GET /api/search?q=&type=users|posts|groups|classes&limit=&cursor=
+ * GET /api/search?q=&type=users|posts|groups&limit=&cursor=
  * - users: name / username match (public fields only, never passwordHash).
  * - posts: content match, restricted to posts the viewer may see.
  * - groups: name match (public groups + groups the viewer belongs to).
- * - classes: distinct className values matching q, with member counts.
  * Posts use cursor pagination; the other types use limit only.
  */
 export async function GET(req: NextRequest) {
@@ -106,26 +105,8 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  if (type === "classes") {
-    const rows = await db.user.groupBy({
-      by: ["className"],
-      where: {
-        status: "ACTIVE",
-        className: { contains: q, mode: "insensitive", not: null },
-      },
-      _count: { _all: true },
-      orderBy: { className: "asc" },
-      take: limit,
-    });
-    return NextResponse.json({
-      classes: rows
-        .filter((r) => r.className)
-        .map((r) => ({ className: r.className as string, memberCount: r._count._all })),
-    });
-  }
-
   return NextResponse.json(
-    { error: "Invalid type. Use users, posts, groups or classes." },
+    { error: "Invalid type. Use users, posts or groups." },
     { status: 400 },
   );
 }
