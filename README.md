@@ -117,7 +117,7 @@ do anything real, provide:
 
 1. **PostgreSQL URL** — `DATABASE_URL` (Neon free tier, see above).
 2. **Auth secret** — `NEXTAUTH_SECRET` (`openssl rand -base64 32`).
-3. **Resend API key** — `RESEND_API_KEY` (email verification / password reset).
+3. **Resend API key** — `RESEND_API_KEY` (password-reset emails; email verification was removed — new accounts wait for admin approval).
 4. **Supabase keys** — `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
    `SUPABASE_SERVICE_ROLE_KEY` (server-only) for file storage.
 
@@ -129,7 +129,7 @@ See `.env.example` for placeholders and setup notes. Never commit `.env`.
 | --- | --- | --- | --- |
 | Postgres / Neon | All app data (Prisma) | Neon account (free), project connection string | `DATABASE_URL` in `.env` / Vercel env; `npx prisma migrate deploy` |
 | Auth secret | Auth.js session encryption | None — generate locally | `openssl rand -base64 32` → `NEXTAUTH_SECRET`; `NEXTAUTH_URL` = public URL |
-| Resend | Verification + password-reset email | Resend account, API key, verified sending domain | `RESEND_API_KEY`; use `onboarding@resend.dev` for local testing only |
+| Resend | Password-reset email | Resend account, API key, verified sending domain | `RESEND_API_KEY`; use `onboarding@resend.dev` for local testing only |
 | Supabase Storage | Avatars / post media | Supabase project (free) | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server-only) from Settings → API; create a storage bucket for uploads |
 | Vercel | Hosting | Vercel account, GitHub repo | Import repo, set env vars, build command with `prisma migrate deploy` (above) |
 
@@ -218,7 +218,7 @@ model SystemSetting {
   schoolName               String   @default("VBook")
   allowedEmailDomains      String[] @default([])
   registrationOpen         Boolean  @default(true)
-  requireEmailVerification Boolean  @default(true)
+  requireEmailVerification Boolean  @default(false) -- email verification was removed; accounts wait for admin approval
   requireAdminApproval     Boolean  @default(true)
   allowTeacherRegistration Boolean  @default(true)
   brandingPrimaryColor     String?
@@ -235,7 +235,7 @@ CREATE TABLE "SystemSetting" (
   "schoolName" TEXT NOT NULL DEFAULT 'VBook',
   "allowedEmailDomains" TEXT[] NOT NULL DEFAULT '{}',
   "registrationOpen" BOOLEAN NOT NULL DEFAULT true,
-  "requireEmailVerification" BOOLEAN NOT NULL DEFAULT true,
+  "requireEmailVerification" BOOLEAN NOT NULL DEFAULT false, -- email verification was removed
   "requireAdminApproval" BOOLEAN NOT NULL DEFAULT true,
   "allowTeacherRegistration" BOOLEAN NOT NULL DEFAULT true,
   "brandingPrimaryColor" TEXT,
@@ -445,7 +445,7 @@ Admin coverage (no live DB needed — DB and session are mocked):
 ## Limitations
 
 - **Email and storage need keys**: without `RESEND_API_KEY` / Supabase keys
-  verification emails and uploads do not work — the app runs, those flows
+  password-reset emails and uploads do not work — the app runs, those flows
   fail with a clear error. No keys are bundled or invented.
 - **Realtime needs a custom server on Vercel**: `socket.io` requires a
   long-lived server; Vercel serverless functions cannot hold the socket

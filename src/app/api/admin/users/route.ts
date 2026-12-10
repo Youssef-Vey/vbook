@@ -10,7 +10,7 @@ import { adminUserQuerySchema } from "@/lib/validations/admin";
 import {
   adminErrorResponse,
   adminRateLimitResponse,
-  requireAdminContext,
+  requireScopeContext,
 } from "@/app/api/admin/_helpers";
 
 /**
@@ -27,7 +27,7 @@ import {
  */
 export async function GET(req: Request) {
   try {
-    const admin = await requireAdminContext();
+    const admin = await requireScopeContext("users.view");
     const limited = adminRateLimitResponse(admin.userId);
     if (limited) return limited;
 

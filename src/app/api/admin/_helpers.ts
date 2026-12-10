@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import {
   AdminForbiddenError,
-  getAdminSession,
+  getAdminSessionWithScopes,
+  requireScope,
   type AdminRole,
 } from "@/lib/admin";
+import type { AdminScope } from "@/lib/admin-scopes";
 import { adminRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 
 /**
@@ -15,12 +17,27 @@ import { adminRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 export interface AdminContext {
   userId: string;
   role: AdminRole;
+  /** Effective scopes: SUPER_ADMIN always holds every scope. */
+  scopes: AdminScope[];
 }
 
 /** Load + enforce the admin session. Throws AdminForbiddenError (403). */
 export async function requireAdminContext(): Promise<AdminContext> {
-  const { userId, role } = await getAdminSession();
-  return { userId, role };
+  const { userId, role, scopes } = await getAdminSessionWithScopes();
+  return { userId, role, scopes };
+}
+
+/**
+ * Load + enforce the admin session AND one granular scope. Throws
+ * AdminForbiddenError (403) when the admin does not hold `scope`.
+ * Use this in every admin API route for the section it serves.
+ */
+export async function requireScopeContext(
+  scope: AdminScope
+): Promise<AdminContext> {
+  const { userId, role, scopes } = await getAdminSessionWithScopes();
+  const checked = requireScope({ userId, role, scopes }, scope);
+  return checked;
 }
 
 /**

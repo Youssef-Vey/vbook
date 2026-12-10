@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { allAdminScopes, normalizeAdminScopes } from "@/lib/admin-scopes";
 import { getSessionUserId, unauthorized } from "@/lib/api";
 import { profileUpdateSchema } from "@/lib/validations/auth";
 import { writeAudit } from "@/lib/audit";
@@ -40,6 +41,12 @@ export async function GET() {
       email: user.email,
       role: user.role,
       status: user.status,
+      // Effective admin permissions: SUPER_ADMIN holds every scope even
+      // when the stored adminScopes column is empty.
+      adminScopes:
+        user.role === "SUPER_ADMIN"
+          ? allAdminScopes()
+          : normalizeAdminScopes(user.adminScopes),
       bio: user.bio,
       avatarUrl: user.avatarUrl,
       coverUrl: user.coverUrl,

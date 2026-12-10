@@ -6,7 +6,7 @@ import { adminReportQuerySchema } from "@/lib/validations/admin";
 import {
   adminErrorResponse,
   adminRateLimitResponse,
-  requireAdminContext,
+  requireScopeContext,
 } from "@/app/api/admin/_helpers";
 
 /**
@@ -32,7 +32,7 @@ const reporterSelect = {
 
 export async function GET(req: Request) {
   try {
-    const admin = await requireAdminContext();
+    const admin = await requireScopeContext("reports.manage");
     const limited = adminRateLimitResponse(admin.userId);
     if (limited) return limited;
 

@@ -60,6 +60,37 @@ describe("adminUserActionSchema", () => {
   it("rejects unknown actions", () => {
     expect(adminUserActionSchema.safeParse({ action: "delete" }).success).toBe(false);
   });
+
+  it("accepts adminScopes with changeRole, and only there", () => {
+    expect(
+      adminUserActionSchema.safeParse({
+        action: "changeRole",
+        role: "ADMIN",
+        adminScopes: ["users.view", "users.approve"],
+      }).success
+    ).toBe(true);
+    expect(
+      adminUserActionSchema.safeParse({
+        action: "changeRole",
+        role: "ADMIN",
+        adminScopes: [],
+      }).success
+    ).toBe(true);
+    // "users.roles" is not a grantable scope — only SUPER_ADMIN changes roles.
+    expect(
+      adminUserActionSchema.safeParse({
+        action: "changeRole",
+        role: "ADMIN",
+        adminScopes: ["users.roles"],
+      }).success
+    ).toBe(false);
+    expect(
+      adminUserActionSchema.safeParse({
+        action: "approve",
+        adminScopes: ["users.view"],
+      }).success
+    ).toBe(false);
+  });
 });
 
 describe("resolveReportSchema", () => {

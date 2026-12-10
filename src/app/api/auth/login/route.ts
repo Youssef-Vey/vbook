@@ -29,7 +29,7 @@ import {
  * `?error=` means the credentials were rejected.
  *
  * 200 { ok, user: { id, name, username, email, role, status } }
- * 401 invalid credentials · 403 email-not-verified / suspended / banned ·
+ * 401 invalid credentials · 403 account-pending / suspended / banned ·
  * 429 login-locked (5 failed logins in 15 min) / rate-limited
  */
 export async function POST(request: NextRequest) {
@@ -53,11 +53,11 @@ export async function POST(request: NextRequest) {
 
   const user = await db.user.findUnique({ where: { email } });
   if (user) {
-    if (user.status === "PENDING" && !user.emailVerified) {
+    if (user.status === "PENDING") {
       return errorJson(
-        "Please verify your email before logging in. Check your inbox for the 6-digit code.",
+        "Your account is waiting for admin approval. An admin needs to approve it before you can log in.",
         403,
-        { errorCode: AUTH_ERRORS.EMAIL_NOT_VERIFIED },
+        { errorCode: AUTH_ERRORS.ACCOUNT_PENDING },
       );
     }
     if (user.status === "SUSPENDED") {

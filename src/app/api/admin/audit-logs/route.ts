@@ -6,7 +6,7 @@ import { paginationMeta, parsePagination } from "@/lib/admin";
 import {
   adminErrorResponse,
   adminRateLimitResponse,
-  requireAdminContext,
+  requireScopeContext,
 } from "@/app/api/admin/_helpers";
 
 /**
@@ -24,7 +24,7 @@ const querySchema = z.object({
 
 export async function GET(req: Request) {
   try {
-    const admin = await requireAdminContext();
+    const admin = await requireScopeContext("audit.view");
     const limited = adminRateLimitResponse(admin.userId);
     if (limited) return limited;
 

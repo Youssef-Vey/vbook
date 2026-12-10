@@ -1,6 +1,15 @@
 import { db } from "@/lib/db";
 import type { AccountStatus, Role } from "@prisma/client";
 import { writeAudit, AUDIT_ACTIONS } from "@/lib/audit";
+import {
+  allAdminScopes,
+  hasScope,
+  normalizeAdminScopes,
+  type AdminScope,
+} from "@/lib/admin-scopes";
+
+export type { AdminScope };
+export { ADMIN_SCOPES, ADMIN_SCOPE_LABELS, ADMIN_SCOPE_SHORT_LABELS } from "@/lib/admin-scopes";
 
 // NOTE — src/lib/auth.ts (Auth.js v5) exports `auth()` returning a session
 // whose user carries `id` and `role`. This is the ONLY place that imports
@@ -17,6 +26,11 @@ import { auth } from "@/lib/auth";
  * - Nobody can change their own role or status, and nobody except a
  *   SUPER_ADMIN can change another SUPER_ADMIN's role/status.
  * - Hard delete (actually removing a user row) is SUPER_ADMIN-only.
+ * - Granular scopes (src/lib/admin-scopes.ts): a plain ADMIN holds no
+ *   powers until the owner grants them scopes; SUPER_ADMIN implicitly
+ *   holds every scope. API routes and admin pages enforce the scope for
+ *   the section they serve (requireScope / getAdminSessionWithScopes).
+ *   Changing a ROLE is never a scope — only SUPER_ADMIN changes roles.
  *
  * Password hashes are NEVER selected anywhere in this module — see
  * `publicUserSelect`. Admins see that a password exists, never its value.
@@ -85,6 +99,30 @@ export function requireSuperAdmin(
 }
 
 /**
+ * Scope check — pure, so tests can pass mocked values. Throws
+ * AdminForbiddenError when the admin does not hold `scope`.
+ * SUPER_ADMIN implicitly holds every scope (see hasScope).
+ */
+export function requireScope(
+  actor: { userId: string; role: AdminRole; scopes: readonly string[] },
+  scope: AdminScope,
+): { userId: string; role: AdminRole; scopes: AdminScope[] } {
+  if (!hasScope(actor.role, actor.scopes, scope)) {
+    throw new AdminForbiddenError("forbidden");
+  }
+  return {
+    userId: actor.userId,
+    role: actor.role,
+    // Effective scopes: SUPER_ADMIN holds them all even when the stored
+    // adminScopes column is empty.
+    scopes:
+      actor.role === "SUPER_ADMIN"
+        ? allAdminScopes()
+        : normalizeAdminScopes(actor.scopes),
+  };
+}
+
+/**
  * Guard for role assignment. Throws AdminForbiddenError when the actor may
  * not grant `targetRole`:
  * - ADMIN / SUPER_ADMIN roles may only be granted by a SUPER_ADMIN.
@@ -129,6 +167,32 @@ export async function getSuperAdminSession(): Promise<{
 }
 
 /**
+ * Server-side gate for API routes and admin pages that need a granular
+ * scope: loads the session, then the admin's stored adminScopes from the
+ * database (the JWT does not carry scopes, so a grant takes effect on the
+ * very next request — no re-login needed). SUPER_ADMIN gets every scope.
+ * Throws AdminForbiddenError when the caller is not an admin.
+ */
+export async function getAdminSessionWithScopes(): Promise<{
+  userId: string;
+  role: AdminRole;
+  scopes: AdminScope[];
+  session: AdminSession;
+}> {
+  const session = (await auth()) as AdminSession | null;
+  const admin = requireAdmin(session);
+  const user = await db.user.findUnique({
+    where: { id: admin.userId },
+    select: { adminScopes: true },
+  });
+  const scopes =
+    admin.role === "SUPER_ADMIN"
+      ? allAdminScopes()
+      : normalizeAdminScopes(user?.adminScopes ?? []);
+  return { ...admin, scopes, session: session as AdminSession };
+}
+
+/**
  * Fields an admin API may return for a user. passwordHash is deliberately
  * absent — an admin NEVER sees password hashes (or their existence beyond
  * the boolean the auth system itself needs).
@@ -144,6 +208,7 @@ export const publicUserSelect = {
   department: true,
   role: true,
   status: true,
+  adminScopes: true,
   bio: true,
   avatarUrl: true,
   coverUrl: true,

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +12,6 @@ import {
 } from "@/components/auth-form";
 
 export default function RegisterPage() {
-  const router = useRouter();
   const [form, setForm] = useState({
     name: "",
     username: "",
@@ -27,6 +25,10 @@ export default function RegisterPage() {
   });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Set on success: no email verification any more — the account waits
+  // for an admin to approve it, so we show a pending screen instead of
+  // sending the user to a verify page.
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
 
   function set<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -55,12 +57,30 @@ export default function RegisterPage() {
         setError(data?.error ?? issues ?? "Registration failed. Please try again.");
         return;
       }
-      router.push(`/verify?email=${encodeURIComponent(data.email ?? form.email)}`);
+      setRegisteredEmail(data.email ?? form.email);
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
+  }
+
+  if (registeredEmail) {
+    return (
+      <AuthCard
+        title="Account created — waiting for approval"
+        description={`Thanks for signing up with ${registeredEmail}.`}
+      >
+        <p className="text-sm text-muted-foreground">
+          Your account is pending: an admin needs to approve it before you
+          can log in. Please check back later — you&apos;ll be able to sign
+          in as soon as an admin approves your account.
+        </p>
+        <AuthFooter>
+          <AuthLink href="/login">Back to log in</AuthLink>
+        </AuthFooter>
+      </AuthCard>
+    );
   }
 
   return (

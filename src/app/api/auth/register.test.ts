@@ -1,8 +1,10 @@
 /**
  * Tests for the register flow's pure pieces (no live database):
- * registration validation, 6-digit code generation, Argon2 hashing and
- * the verification-code check the /api/auth/verify route uses.
- * The route itself needs Postgres (see README) so it is not exercised here.
+ * registration validation, Argon2 hashing and the 6-digit code helpers
+ * in src/lib/email.ts (kept as tested utilities even though sign-up no
+ * longer sends a verification code — accounts now wait for admin
+ * approval). The route itself needs Postgres (see README) so it is not
+ * exercised here.
  */
 import { describe, expect, it } from "vitest";
 import { hashPassword, verifyPassword } from "@/lib/passwords";

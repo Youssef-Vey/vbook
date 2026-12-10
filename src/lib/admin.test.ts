@@ -37,6 +37,7 @@ import {
   getAdminStats,
   parsePagination,
   requireAdmin,
+  requireScope,
   requireSuperAdmin,
 } from "@/lib/admin";
 
@@ -88,6 +89,45 @@ describe("requireSuperAdmin", () => {
     expect(() =>
       requireSuperAdmin({ user: { id: "a1", role: "ADMIN" } })
     ).toThrow(AdminForbiddenError);
+  });
+});
+
+describe("requireScope (granular admin permissions)", () => {
+  it("allows an ADMIN who holds the scope", () => {
+    expect(
+      requireScope(
+        { userId: "a1", role: "ADMIN", scopes: ["users.approve"] },
+        "users.approve"
+      )
+    ).toEqual({
+      userId: "a1",
+      role: "ADMIN",
+      scopes: ["users.approve"],
+    });
+  });
+
+  it("rejects an ADMIN who does not hold the scope", () => {
+    expect(() =>
+      requireScope(
+        { userId: "a1", role: "ADMIN", scopes: ["users.view"] },
+        "users.approve"
+      )
+    ).toThrow(AdminForbiddenError);
+  });
+
+  it("rejects a plain ADMIN with no scopes at all", () => {
+    expect(() =>
+      requireScope({ userId: "a1", role: "ADMIN", scopes: [] }, "users.view")
+    ).toThrow(AdminForbiddenError);
+  });
+
+  it("SUPER_ADMIN passes every scope with an empty stored list", () => {
+    const checked = requireScope(
+      { userId: "s1", role: "SUPER_ADMIN", scopes: [] },
+      "settings.manage"
+    );
+    expect(checked.userId).toBe("s1");
+    expect(checked.scopes).toHaveLength(7);
   });
 });
 

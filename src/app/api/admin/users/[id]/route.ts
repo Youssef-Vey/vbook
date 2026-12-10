@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import {
+  AdminForbiddenError,
   assertCanAssignRole,
   loadModeratableUser,
   publicUserSelect,
+  requireScope,
 } from "@/lib/admin";
+import { normalizeAdminScopes } from "@/lib/admin-scopes";
 import { AUDIT_ACTIONS, writeAudit } from "@/lib/audit";
 import { adminUserActionSchema } from "@/lib/validations/admin";
 import {
@@ -12,6 +15,7 @@ import {
   adminRateLimitResponse,
   readJsonBody,
   requireAdminContext,
+  requireScopeContext,
 } from "@/app/api/admin/_helpers";
 
 /**
@@ -39,7 +43,7 @@ type Params = { params: Promise<{ id: string }> };
 
 export async function GET(_req: Request, { params }: Params) {
   try {
-    const admin = await requireAdminContext();
+    const admin = await requireScopeContext("users.view");
     const limited = adminRateLimitResponse(admin.userId);
     if (limited) return limited;
     const { id } = await params;
@@ -80,7 +84,17 @@ export async function PATCH(req: Request, { params }: Params) {
         { status: 400 }
       );
     }
-    const { action, role, reason } = parsed.data;
+    const { action, role, adminScopes, reason } = parsed.data;
+
+    // Granular scopes: approve/reject need users.approve, suspend/ban/
+    // restore need users.moderate. Changing a role stays SUPER_ADMIN-only
+    // (assertCanAssignRole in the changeRole case below); scopes are
+    // checked there too.
+    if (action === "approve" || action === "reject") {
+      requireScope(admin, "users.approve");
+    } else if (action === "suspend" || action === "ban" || action === "restore") {
+      requireScope(admin, "users.moderate");
+    }
 
     const target = await loadModeratableUser(admin, id);
     const details = {
@@ -164,18 +178,73 @@ export async function PATCH(req: Request, { params }: Params) {
         break;
       case "changeRole": {
         assertCanAssignRole(admin.role, role!);
+        // Granting permissions is owner-only, and only for ADMINs:
+        // scopes on any other role are rejected, and an ADMIN role
+        // change without SUPER_ADMIN is already rejected above.
+        const nextScopes =
+          adminScopes !== undefined
+            ? normalizeAdminScopes(adminScopes)
+            : undefined;
+        if (nextScopes !== undefined) {
+          if (admin.role !== "SUPER_ADMIN") {
+            throw new AdminForbiddenError("forbidden");
+          }
+          if (role !== "ADMIN") {
+            return NextResponse.json(
+              { error: "Permissions can only be granted to ADMIN users" },
+              { status: 400 }
+            );
+          }
+        }
+        const roleChanged = target.role !== role;
+        // Scopes only mean anything on an ADMIN. If the role moves away
+        // from ADMIN, clear them so they cannot silently come back if
+        // the user is made an admin again later.
+        const clearingScopes =
+          role !== "ADMIN" && target.adminScopes.length > 0;
         updated = await db.user.update({
           where: { id },
-          data: { role: role! },
+          data: {
+            role: role!,
+            ...(nextScopes !== undefined ? { adminScopes: nextScopes } : {}),
+            ...(clearingScopes ? { adminScopes: [] } : {}),
+          },
           select: publicUserSelect,
         });
-        await writeAudit({
-          actorId: admin.userId,
-          action: AUDIT_ACTIONS.USER_ROLE_CHANGED,
-          targetType: "USER",
-          targetId: id,
-          details: { ...details, newRole: role! },
-        });
+        if (roleChanged) {
+          await writeAudit({
+            actorId: admin.userId,
+            action: AUDIT_ACTIONS.USER_ROLE_CHANGED,
+            targetType: "USER",
+            targetId: id,
+            details: {
+              ...details,
+              newRole: role!,
+              ...(nextScopes !== undefined
+                ? {
+                    adminScopes: nextScopes,
+                    previousAdminScopes: target.adminScopes,
+                  }
+                : {}),
+              ...(clearingScopes
+                ? { clearedAdminScopes: target.adminScopes }
+                : {}),
+            },
+          });
+        } else if (nextScopes !== undefined) {
+          // Role stayed ADMIN, only the permissions changed.
+          await writeAudit({
+            actorId: admin.userId,
+            action: AUDIT_ACTIONS.USER_SCOPES_CHANGED,
+            targetType: "USER",
+            targetId: id,
+            details: {
+              ...details,
+              adminScopes: nextScopes,
+              previousAdminScopes: target.adminScopes,
+            },
+          });
+        }
         break;
       }
     }
@@ -187,7 +256,9 @@ export async function PATCH(req: Request, { params }: Params) {
 
 export async function DELETE(req: Request, { params }: Params) {
   try {
-    const admin = await requireAdminContext();
+    // Soft-delete is a ban + anonymise, so it needs users.moderate.
+    // Hard delete is additionally SUPER_ADMIN-only (checked below).
+    const admin = await requireScopeContext("users.moderate");
     const limited = adminRateLimitResponse(admin.userId);
     if (limited) return limited;
     const { id } = await params;

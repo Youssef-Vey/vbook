@@ -1,16 +1,46 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, ErrorBox, Loading } from "@/app/(app)/admin/_components/shared";
 import type { AdminStats } from "@/lib/admin";
+import type { AdminScope } from "@/lib/admin-scopes";
 
 /**
  * Admin dashboard — real counts from GET /api/admin/stats.
  * Charts are plain proportional bars over real counts (no chart library, no
  * invented data). Nothing here is hardcoded: every number comes from the API.
+ *
+ * Sections the signed-in admin has no scope for are hidden (the server
+ * layout does the same for the nav, and each page + API route enforces its
+ * own scope). A ?denied=<section> redirect from a guarded page shows a
+ * plain-language notice here.
  */
+
+const DENIED_LABELS: Record<string, string> = {
+  users: "the users list",
+  reports: "the reports queue",
+  audit: "the audit log",
+  settings: "system settings",
+};
+
+function DeniedNotice() {
+  const searchParams = useSearchParams();
+  const denied = searchParams.get("denied");
+  if (!denied) return null;
+  return (
+    <p
+      role="alert"
+      className="rounded-md border border-amber-600/50 bg-amber-600/10 px-3 py-2 text-sm"
+    >
+      You don&apos;t have permission to open{" "}
+      {DENIED_LABELS[denied] ?? "that section"} — ask the owner to grant it
+      to you.
+    </p>
+  );
+}
 
 function StatCard({
   title,
@@ -84,12 +114,26 @@ export default function AdminDashboardPage() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  // The signed-in admin's granted scopes (from /api/auth/me). SUPER_ADMIN
+  // gets every scope; a plain ADMIN with none sees the dashboard only.
+  const [scopes, setScopes] = useState<AdminScope[]>([]);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const res = await api<AdminStats>("/api/admin/stats");
-    if (res.ok && res.data) setStats(res.data);
-    else setError(res.error ?? "Could not load stats");
+    const [statsRes, meRes] = await Promise.all([
+      api<AdminStats>("/api/admin/stats"),
+      fetch("/api/auth/me").then((r) => r.json()).catch(() => null),
+    ]);
+    if (statsRes.ok && statsRes.data) setStats(statsRes.data);
+    else setError(statsRes.error ?? "Could not load stats");
+    const me = meRes?.user as
+      | { role?: string; adminScopes?: AdminScope[] }
+      | undefined;
+    if (me) {
+      setIsSuperAdmin(me.role === "SUPER_ADMIN");
+      setScopes(me.adminScopes ?? []);
+    }
     setLoading(false);
   }, []);
 
@@ -100,19 +144,34 @@ export default function AdminDashboardPage() {
   if (loading) return <Loading label="Loading dashboard…" />;
   if (!stats) return <ErrorBox error={error ?? "Could not load stats"} />;
 
+  const can = (scope: AdminScope) => isSuperAdmin || scopes.includes(scope);
+
   return (
     <div className="space-y-6">
+      <Suspense>
+        <DeniedNotice />
+      </Suspense>
       <ErrorBox error={error} />
+      {!isSuperAdmin && scopes.length === 0 ? (
+        <p className="rounded-md border px-3 py-2 text-sm text-muted-foreground">
+          You are an admin, but the owner hasn&apos;t granted you any
+          permissions yet. The sections below will appear here once the owner
+          gives you access.
+        </p>
+      ) : null}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard title="Total users" value={stats.users.total} href="/admin/users" />
+        <StatCard
+          title="Total users"
+          value={stats.users.total}
+          href={can("users.view") ? "/admin/users" : undefined}
+        />
         <StatCard
           title="Pending approval"
           value={stats.users.pending}
           hint={`${stats.users.signedUpLast7Days} signed up in the last 7 days`}
-          href="/admin/users?status=PENDING"
+          href={can("users.view") ? "/admin/users?status=PENDING" : undefined}
         />
         <StatCard title="Active users" value={stats.users.active} />
-        <StatCard title="Verified emails" value={stats.users.verified} />
         <StatCard title="Posts" value={stats.content.totalPosts} />
         <StatCard title="Comments" value={stats.content.totalComments} />
         <StatCard title="Messages" value={stats.content.totalMessages} />
@@ -120,7 +179,7 @@ export default function AdminDashboardPage() {
           title="Pending reports"
           value={stats.moderation.pendingReports}
           hint={`${stats.moderation.totalReports} reports total`}
-          href="/admin/reports"
+          href={can("reports.manage") ? "/admin/reports" : undefined}
         />
       </div>
 
@@ -141,21 +200,27 @@ export default function AdminDashboardPage() {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Link
-          href="/admin/users?status=PENDING"
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-        >
-          Review pending users ({stats.users.pending})
-        </Link>
-        <Link
-          href="/admin/reports?status=PENDING"
-          className="rounded-md border px-4 py-2 text-sm font-medium"
-        >
-          Review pending reports ({stats.moderation.pendingReports})
-        </Link>
-        <Link href="/admin/audit" className="rounded-md border px-4 py-2 text-sm font-medium">
-          View audit log
-        </Link>
+        {can("users.view") ? (
+          <Link
+            href="/admin/users?status=PENDING"
+            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+          >
+            Review pending users ({stats.users.pending})
+          </Link>
+        ) : null}
+        {can("reports.manage") ? (
+          <Link
+            href="/admin/reports?status=PENDING"
+            className="rounded-md border px-4 py-2 text-sm font-medium"
+          >
+            Review pending reports ({stats.moderation.pendingReports})
+          </Link>
+        ) : null}
+        {can("audit.view") ? (
+          <Link href="/admin/audit" className="rounded-md border px-4 py-2 text-sm font-medium">
+            View audit log
+          </Link>
+        ) : null}
       </div>
     </div>
   );

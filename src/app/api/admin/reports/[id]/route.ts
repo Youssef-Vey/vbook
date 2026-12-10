@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { hasScope } from "@/lib/admin-scopes";
 import { AUDIT_ACTIONS, writeAudit } from "@/lib/audit";
 import { resolveReportSchema } from "@/lib/validations/admin";
 import {
   adminErrorResponse,
   adminRateLimitResponse,
   readJsonBody,
-  requireAdminContext,
+  requireScopeContext,
 } from "@/app/api/admin/_helpers";
 
 /**
@@ -35,7 +36,7 @@ type Params = { params: Promise<{ id: string }> };
 
 export async function PATCH(req: Request, { params }: Params) {
   try {
-    const admin = await requireAdminContext();
+    const admin = await requireScopeContext("reports.manage");
     const limited = adminRateLimitResponse(admin.userId);
     if (limited) return limited;
     const { id } = await params;
@@ -50,6 +51,22 @@ export async function PATCH(req: Request, { params }: Params) {
       );
     }
     const { status, note, removeContent, banUser } = parsed.data;
+
+    // Destructive parts of a resolution need their own scope — an admin
+    // who may review reports can still resolve/dismiss them without
+    // removing anything, but cannot delete content or ban the user.
+    if (removeContent && !hasScope(admin.role, admin.scopes, "content.moderate")) {
+      return NextResponse.json(
+        { error: "Removing reported content needs the content.moderate permission" },
+        { status: 403 }
+      );
+    }
+    if (banUser && !hasScope(admin.role, admin.scopes, "users.moderate")) {
+      return NextResponse.json(
+        { error: "Banning a user needs the users.moderate permission" },
+        { status: 403 }
+      );
+    }
 
     const report = await db.report.findUnique({ where: { id } });
     if (!report) throw new Error("REPORT_NOT_FOUND");

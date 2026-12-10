@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-/** Centered layout for the auth pages (login / register / verify / …). */
+/** Centered layout for the auth pages (login / register / …). */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">

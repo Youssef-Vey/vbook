@@ -2,8 +2,10 @@
  * NextAuth v5 (Auth.js) configuration — JWT sessions, Credentials provider.
  *
  * - Passwords are Argon2id hashes (see `hashPassword` / `verifyPassword`).
- * - Only ACTIVE users with a verified email may sign in. PENDING users are
- *   told to verify their email; SUSPENDED / BANNED users get a clear error.
+ * - Only ACTIVE users may sign in. PENDING users wait for an admin to
+ *   approve them (there is no email verification any more — accounts are
+ *   approved by an admin, see README); SUSPENDED / BANNED users get a
+ *   clear error.
  * - Brute-force protection: 5 failed logins in 15 minutes locks the email
  *   (in-memory; also written to the audit log so admins can see it).
  * - Session / JWT carry id, username, role and status for route guards and
@@ -72,7 +74,6 @@ declare module "next-auth/jwt" {
 
 export const AUTH_ERRORS = {
   INVALID_CREDENTIALS: "INVALID_CREDENTIALS",
-  EMAIL_NOT_VERIFIED: "EMAIL_NOT_VERIFIED",
   ACCOUNT_PENDING: "ACCOUNT_PENDING",
   ACCOUNT_SUSPENDED: "ACCOUNT_SUSPENDED",
   ACCOUNT_BANNED: "ACCOUNT_BANNED",
@@ -123,10 +124,9 @@ export async function verifyCredentials(
     throw new Error(AUTH_ERRORS.INVALID_CREDENTIALS);
   }
 
-  if (user.status === "PENDING" && !user.emailVerified) {
-    throw new Error(AUTH_ERRORS.EMAIL_NOT_VERIFIED);
-  }
   if (user.status === "PENDING") {
+    // No email verification any more: a PENDING account is simply
+    // waiting for an admin to approve it.
     throw new Error(AUTH_ERRORS.ACCOUNT_PENDING);
   }
   if (user.status === "SUSPENDED") {

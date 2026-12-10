@@ -1,5 +1,7 @@
 /**
- * Email service for verification codes and password resets.
+ * Email service for password resets (and, historically, verification
+ * codes — sign-up no longer sends a code; new accounts wait for admin
+ * approval. The code helpers below are kept as tested utilities).
  *
  * Transport selection (in order):
  *  1. Resend — when `RESEND_API_KEY` is set (recommended; see .env.example).

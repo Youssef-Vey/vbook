@@ -8,7 +8,7 @@ import {
   adminErrorResponse,
   adminRateLimitResponse,
   readJsonBody,
-  requireAdminContext,
+  requireScopeContext,
 } from "@/app/api/admin/_helpers";
 
 /**
@@ -38,7 +38,7 @@ import {
 
 export async function GET() {
   try {
-    const admin = await requireAdminContext();
+    const admin = await requireScopeContext("settings.manage");
     const limited = adminRateLimitResponse(admin.userId);
     if (limited) return limited;
 
@@ -60,7 +60,7 @@ export async function GET() {
 
 export async function PUT(req: Request) {
   try {
-    const admin = await requireAdminContext();
+    const admin = await requireScopeContext("settings.manage");
     const limited = adminRateLimitResponse(admin.userId);
     if (limited) return limited;
 

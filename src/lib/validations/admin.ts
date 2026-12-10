@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ADMIN_SCOPES } from "@/lib/admin-scopes";
 
 /**
  * Admin Zod schemas (src/lib/validations/admin.ts).
@@ -53,6 +54,9 @@ export const changeStatusSchema = z.object({
 /**
  * PATCH /api/admin/users/[id] body. One action per request; `reason` is
  * stored in the AuditLog details. `changeRole` additionally requires `role`.
+ * `adminScopes` is only accepted with `changeRole`: the owner grants an
+ * ADMIN their permissions together with the role (see the route — only
+ * SUPER_ADMIN may set scopes, and only when the resulting role is ADMIN).
  */
 export const adminUserActionSchema = z
   .object({
@@ -65,11 +69,16 @@ export const adminUserActionSchema = z
       "changeRole",
     ]),
     role: roleSchema.optional(),
+    adminScopes: z.array(z.enum(ADMIN_SCOPES)).optional(),
     reason: z.string().trim().max(500).optional(),
   })
   .refine((v) => v.action !== "changeRole" || v.role !== undefined, {
     message: "role is required when action is changeRole",
     path: ["role"],
+  })
+  .refine((v) => v.adminScopes === undefined || v.action === "changeRole", {
+    message: "adminScopes can only be set together with action changeRole",
+    path: ["adminScopes"],
   });
 
 export type AdminUserAction = z.infer<typeof adminUserActionSchema>;
@@ -148,7 +157,12 @@ export const systemSettingsSchema = z.object({
   allowedEmailDomains: z.array(domainSchema).max(50),
   /** Whether the registration form accepts new sign-ups at all. */
   registrationOpen: z.boolean(),
-  /** New accounts must verify their email before they can sign in. */
+  /**
+   * Whether new accounts must verify their email before they can sign in.
+   * Email verification was removed — accounts now wait for admin approval
+   * instead — so this stays false. The field is kept so the settings
+   * contract (and the admin settings UI) does not break.
+   */
   requireEmailVerification: z.boolean(),
   /** New accounts start PENDING and need an admin to approve them. */
   requireAdminApproval: z.boolean(),
@@ -181,7 +195,8 @@ export function defaultSystemSettings(env: {
     schoolName: env.schoolName ?? "VBook",
     allowedEmailDomains: env.allowedEmailDomains ?? [],
     registrationOpen: true,
-    requireEmailVerification: true,
+    // Email verification was removed: new accounts wait for admin approval.
+    requireEmailVerification: false,
     requireAdminApproval: true,
     allowTeacherRegistration: true,
     branding: {},

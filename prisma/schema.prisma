@@ -127,6 +127,10 @@ model User {
   department    String?
   role          Role          @default(STUDENT)
   status        AccountStatus @default(PENDING)
+  /** Granular admin permissions (see src/lib/admin-scopes.ts). Only
+   * meaningful when role is ADMIN; SUPER_ADMIN implicitly has every
+   * scope. Empty = an admin with no permissions yet. */
+  adminScopes   String[]      @default([])
   bio           String?
   avatarUrl     String?
   coverUrl      String?

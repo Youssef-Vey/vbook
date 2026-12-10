@@ -1,12 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
-import {
-  VERIFICATION_CODE_TTL_MS,
-  generateVerificationCode,
-  hashSecret,
-  sendVerificationCode,
-} from "@/lib/email";
 import { registerSchema } from "@/lib/validations/auth";
 import { rateLimit } from "@/lib/rate-limit";
 import { writeAudit } from "@/lib/audit";
@@ -22,9 +16,10 @@ import {
  * POST /api/auth/register
  * Body: { name, username, email, password, confirmPassword,
  *         schoolId?, className?, department?, role? }
- * Creates a PENDING user + UserProfile, stores ONLY the hash of a random
- * 6-digit code (5-minute expiry), and emails the code.
- * 201 { ok, email, emailSent } — the code itself is never returned.
+ * Creates a PENDING user + UserProfile. There is NO email verification
+ * any more: the account simply waits for an admin to approve it (an
+ * admin approves from /admin/users), and only then can the user log in.
+ * 201 { ok, email, message }.
  * 409 { error: "email-exists" | "username-exists" } on duplicates.
  */
 export async function POST(request: NextRequest) {
@@ -55,7 +50,6 @@ export async function POST(request: NextRequest) {
   }
 
   const passwordHash = await hashPassword(password);
-  const code = generateVerificationCode();
 
   const user = await db.$transaction(async (tx) => {
     const created = await tx.user.create({
@@ -85,36 +79,20 @@ export async function POST(request: NextRequest) {
     return created;
   });
 
-  // Invalidate any previous unused codes, then store only the new code's hash.
-  await db.emailVerificationCode.updateMany({
-    where: { email, used: false },
-    data: { used: true },
-  });
-  await db.emailVerificationCode.create({
-    data: {
-      email,
-      codeHash: hashSecret(code),
-      expiresAt: new Date(Date.now() + VERIFICATION_CODE_TTL_MS),
-    },
-  });
-
-  const sent = await sendVerificationCode(email, code);
   await writeAudit({
     actorId: user.id,
     action: "AUTH_REGISTER",
     targetType: "User",
     targetId: user.id,
-    details: { email, emailSent: sent.ok },
+    details: { email },
   }).catch(() => undefined);
 
   return NextResponse.json(
     {
       ok: true,
       email,
-      emailSent: sent.ok,
-      message: sent.ok
-        ? "Account created. Enter the 6-digit code sent to your email to verify it."
-        : "Account created, but the verification email could not be sent (email is not configured). Ask an admin to verify your account.",
+      message:
+        "Account created. Your account is waiting for admin approval — an admin will review it and you'll be able to log in once it's approved.",
     },
     { status: 201 },
   );
