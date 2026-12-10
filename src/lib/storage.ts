@@ -77,6 +77,25 @@ export function isStorageConfigured(): boolean {
   return Boolean(env.supabaseUrl && env.supabaseServiceRoleKey);
 }
 
+export const UPLOAD_FOLDERS = ["posts", "avatars", "covers"] as const;
+export type UploadFolder = (typeof UPLOAD_FOLDERS)[number];
+
+/**
+ * Parse the optional `folder` form field of /api/upload.
+ * Returns "posts" when the field is missing/empty, the folder when it is
+ * exactly "posts", "avatars" or "covers", and null for anything else so
+ * the caller can reject it — arbitrary storage paths are never allowed.
+ */
+export function parseUploadFolder(value: unknown): UploadFolder | null {
+  if (value === null || value === undefined || value === "") return "posts";
+  if (typeof value !== "string") return null;
+  const folder = value.trim();
+  if (folder === "") return "posts";
+  return (UPLOAD_FOLDERS as readonly string[]).includes(folder)
+    ? (folder as UploadFolder)
+    : null;
+}
+
 export type UploadResult =
   | { ok: true; url: string; path: string; kind: "image" | "video" }
   | { ok: false; reason: string };

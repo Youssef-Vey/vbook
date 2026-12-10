@@ -42,7 +42,7 @@ export function ProfileCard({
       : new Date(user.createdAt);
   return (
     <Card className="overflow-hidden">
-      <div className="relative h-36 bg-muted sm:h-48">
+      <div className="relative h-44 bg-muted sm:h-56">
         {user.coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -51,25 +51,25 @@ export function ProfileCard({
             className="h-full w-full object-cover"
           />
         ) : (
-          <div className="h-full w-full bg-gradient-to-r from-primary/30 via-muted to-primary/20" />
+          <div className="h-full w-full bg-gradient-to-r from-primary/40 via-muted to-primary/30" />
         )}
       </div>
       <CardContent className="pt-0">
         <div className="-mt-10 flex flex-wrap items-end justify-between gap-4">
-          <Avatar className="h-20 w-20 border-4 border-card">
+          <Avatar className="h-24 w-24 border-4 border-card sm:h-28 sm:w-28">
             <AvatarImage src={user.avatarUrl ?? undefined} alt={user.username} />
-            <AvatarFallback className="text-xl">
+            <AvatarFallback className="text-2xl">
               {initials(user.name, user.username)}
             </AvatarFallback>
           </Avatar>
           {isOwn ? (
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="outline" size="sm" className="rounded-full">
               <Link href="/settings">Edit profile</Link>
             </Button>
           ) : null}
         </div>
         <div className="mt-3">
-          <h1 className="text-2xl font-bold">{user.name ?? user.username}</h1>
+          <h1 className="text-2xl font-bold sm:text-3xl">{user.name ?? user.username}</h1>
           <p className="text-sm text-muted-foreground">@{user.username}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Badge variant="secondary">{user.role}</Badge>

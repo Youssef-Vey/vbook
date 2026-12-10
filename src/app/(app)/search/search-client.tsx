@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -17,7 +18,9 @@ type SearchType = "users" | "posts" | "groups" | "classes";
 type ClassResult = { className: string; memberCount: number };
 
 export function SearchClient({ userId }: { userId: string }) {
-  const [query, setQuery] = useState("");
+  const searchParams = useSearchParams();
+  // The header search box (and shared links) pass the query as ?q=…
+  const [query, setQuery] = useState(searchParams.get("q") ?? "");
   const [debounced, setDebounced] = useState("");
   const [type, setType] = useState<SearchType>("users");
   const [users, setUsers] = useState<PublicUser[]>([]);

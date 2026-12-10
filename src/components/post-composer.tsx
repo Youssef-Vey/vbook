@@ -85,14 +85,15 @@ export function PostComposer({
   }
 
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <CardContent className="space-y-3 pt-6">
         <Textarea
-          placeholder={groupId ? "Share something with this group…" : "What's happening at school?"}
+          placeholder={groupId ? "Share something with this group…" : "What's on your mind?"}
           value={content}
           onChange={(e) => setContent(e.target.value)}
           rows={3}
           maxLength={5000}
+          className="resize-none rounded-2xl border-0 bg-muted focus-visible:ring-1"
         />
         {showLink && (
           <Input
@@ -138,16 +139,17 @@ export function PostComposer({
           <Button
             variant="ghost"
             size="sm"
+            className="rounded-full"
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
           >
             <ImagePlus /> {uploading ? "Uploading…" : "Photo / video"}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setShowLink((v) => !v)}>
+          <Button variant="ghost" size="sm" className="rounded-full" onClick={() => setShowLink((v) => !v)}>
             <Link2 /> Link
           </Button>
           <Button
-            className="ml-auto"
+            className="ml-auto rounded-full"
             onClick={submit}
             disabled={posting || !content.trim()}
           >

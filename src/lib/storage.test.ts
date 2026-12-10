@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { validateUpload, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from "@/lib/storage";
+import {
+  parseUploadFolder,
+  validateUpload,
+  MAX_IMAGE_BYTES,
+  MAX_VIDEO_BYTES,
+} from "@/lib/storage";
 
 describe("validateUpload", () => {
   it("accepts a small JPEG image", () => {
@@ -88,5 +93,35 @@ describe("validateUpload", () => {
       kind: "video",
     });
     expect(validateUpload({ name: "notes.txt", type: "", size: 100 }).ok).toBe(false);
+  });
+});
+
+describe("parseUploadFolder", () => {
+  it("defaults to posts when the field is missing or empty", () => {
+    expect(parseUploadFolder(null)).toBe("posts");
+    expect(parseUploadFolder(undefined)).toBe("posts");
+    expect(parseUploadFolder("")).toBe("posts");
+    expect(parseUploadFolder("   ")).toBe("posts");
+  });
+
+  it("accepts exactly posts, avatars and covers", () => {
+    expect(parseUploadFolder("posts")).toBe("posts");
+    expect(parseUploadFolder("avatars")).toBe("avatars");
+    expect(parseUploadFolder("covers")).toBe("covers");
+    expect(parseUploadFolder(" avatars ")).toBe("avatars");
+  });
+
+  it("rejects arbitrary paths and other folders", () => {
+    for (const bad of [
+      "../avatars",
+      "avatars/../../etc",
+      "posts/123",
+      "admin",
+      "POSTS",
+      123,
+      {},
+    ]) {
+      expect(parseUploadFolder(bad)).toBeNull();
+    }
   });
 });

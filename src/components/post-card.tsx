@@ -173,7 +173,7 @@ export function PostCard({
   }
 
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-3">
         <div className="flex items-center gap-3">
           <Avatar>
@@ -261,7 +261,7 @@ export function PostCard({
                 <video key={m.id} src={m.url} controls className="max-h-96 w-full rounded-md" />
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={m.id} src={m.url} alt="" className="max-h-96 w-full rounded-md object-cover" />
+                <img key={m.id} src={m.url} alt="" className="max-h-96 w-full rounded-lg object-cover" />
               ),
             )}
           </div>
@@ -272,6 +272,7 @@ export function PostCard({
             <Button
               variant={local.myReaction ? "secondary" : "ghost"}
               size="sm"
+              className="rounded-full"
               onClick={() => react()}
               aria-label="Like"
             >
@@ -294,13 +295,13 @@ export function PostCard({
             {local.reactionCount} reaction{local.reactionCount === 1 ? "" : "s"}
           </span>
           <div className="ml-auto flex items-center gap-1">
-            <Button variant="ghost" size="sm" onClick={() => setShowComments((v) => !v)}>
+            <Button variant="ghost" size="sm" className="rounded-full" onClick={() => setShowComments((v) => !v)}>
               <MessageCircle /> {local.commentCount}
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setShareOpen(true)}>
+            <Button variant="ghost" size="sm" className="rounded-full" onClick={() => setShareOpen(true)}>
               <Share2 /> Share
             </Button>
-            <Button variant={local.isSaved ? "secondary" : "ghost"} size="sm" onClick={toggleSave}>
+            <Button variant={local.isSaved ? "secondary" : "ghost"} size="sm" className="rounded-full" onClick={toggleSave}>
               <Bookmark className={local.isSaved ? "fill-current" : undefined} />
               {local.isSaved ? "Saved" : "Save"}
             </Button>
