@@ -25,8 +25,8 @@ export function HeaderSearch() {
         type="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Search VBook"
-        aria-label="Search VBook"
+        placeholder="Search VeeBook"
+        aria-label="Search VeeBook"
         className="h-10 w-48 rounded-full border-0 bg-muted pl-9 pr-4 text-sm focus-visible:ring-1 lg:w-60"
       />
     </form>

@@ -18,8 +18,6 @@ export default function RegisterPage() {
     email: "",
     password: "",
     confirmPassword: "",
-    schoolId: "",
-    className: "",
     department: "",
     role: "STUDENT",
   });
@@ -42,12 +40,7 @@ export default function RegisterPage() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          schoolId: form.schoolId || undefined,
-          className: form.className || undefined,
-          department: form.department || undefined,
-        }),
+        body: JSON.stringify(form),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -85,7 +78,7 @@ export default function RegisterPage() {
 
   return (
     <AuthCard
-      title="Create your VBook account"
+      title="Create your VeeBook account"
       description="Join your school community — it takes a minute."
     >
       <form onSubmit={onSubmit} className="space-y-4">
@@ -162,33 +155,14 @@ export default function RegisterPage() {
             <option value="STAFF">Staff</option>
           </select>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="className">Class (optional)</Label>
-            <Input
-              id="className"
-              value={form.className}
-              onChange={(e) => set("className", e.target.value)}
-              placeholder="e.g. 10B"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="department">Department (optional)</Label>
-            <Input
-              id="department"
-              value={form.department}
-              onChange={(e) => set("department", e.target.value)}
-              placeholder="e.g. Science"
-            />
-          </div>
-        </div>
         <div className="space-y-2">
-          <Label htmlFor="schoolId">School ID (optional)</Label>
+          <Label htmlFor="department">Branch</Label>
           <Input
-            id="schoolId"
-            value={form.schoolId}
-            onChange={(e) => set("schoolId", e.target.value)}
-            placeholder="Your student / staff number"
+            id="department"
+            required
+            value={form.department}
+            onChange={(e) => set("department", e.target.value)}
+            placeholder="e.g. AAOC"
           />
         </div>
         <Button type="submit" className="w-full" disabled={loading}>

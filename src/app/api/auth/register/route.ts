@@ -15,10 +15,13 @@ import {
 /**
  * POST /api/auth/register
  * Body: { name, username, email, password, confirmPassword,
- *         schoolId?, className?, department?, role? }
+ *         department, role? }
  * Creates a PENDING user + UserProfile. There is NO email verification
  * any more: the account simply waits for an admin to approve it (an
  * admin approves from /admin/users), and only then can the user log in.
+ * Class and school ID are not collected at registration (they can be
+ * added later from Settings); department is the student's branch
+ * (e.g. AAOC) and is required.
  * 201 { ok, email, message }.
  * 409 { error: "email-exists" | "username-exists" } on duplicates.
  */
@@ -31,7 +34,7 @@ export async function POST(request: NextRequest) {
   if (body === null) return errorJson("Invalid JSON body", 400);
   const parsed = registerSchema.safeParse(body);
   if (!parsed.success) return validationErrorResponse(parsed.error.issues);
-  const { name, username, email, password, schoolId, className, department, role } =
+  const { name, username, email, password, department, role } =
     parsed.data;
 
   const existing = await db.user.findFirst({
@@ -58,9 +61,7 @@ export async function POST(request: NextRequest) {
         username,
         email,
         passwordHash,
-        schoolId: schoolId ?? null,
-        className: className ?? null,
-        department: department ?? null,
+        department,
         role,
         status: "PENDING",
       },
@@ -71,9 +72,7 @@ export async function POST(request: NextRequest) {
         bio: null,
         avatarUrl: null,
         coverUrl: null,
-        className: className ?? null,
-        department: department ?? null,
-        schoolId: schoolId ?? null,
+        department,
       },
     });
     return created;

@@ -15,9 +15,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "VBook — School Social Network",
+  title: "VeeBook — School Social Network",
   description:
-    "VBook is a social network for schools: connect with classmates, share posts, join groups and message friends.",
+    "VeeBook is a social network for schools: connect with classmates, share posts, join groups and message friends.",
 };
 
 export default function RootLayout({

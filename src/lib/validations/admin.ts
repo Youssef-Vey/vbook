@@ -192,7 +192,7 @@ export function defaultSystemSettings(env: {
   allowedEmailDomains?: string[];
 }): SystemSettings {
   return {
-    schoolName: env.schoolName ?? "VBook",
+    schoolName: env.schoolName ?? "VeeBook",
     allowedEmailDomains: env.allowedEmailDomains ?? [],
     registrationOpen: true,
     // Email verification was removed: new accounts wait for admin approval.

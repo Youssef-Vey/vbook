@@ -23,6 +23,7 @@ describe("register validation", () => {
     email: "jane@school.edu",
     password: "secret123",
     confirmPassword: "secret123",
+    department: "AAOC",
     role: "STUDENT" as const,
   };
 
@@ -32,6 +33,33 @@ describe("register validation", () => {
     if (parsed.success) {
       expect(parsed.data.role).toBe("STUDENT");
       expect(parsed.data.email).toBe("jane@school.edu");
+      expect(parsed.data.department).toBe("AAOC");
+    }
+  });
+
+  it("requires the branch (department)", () => {
+    const { department, ...noDepartment } = valid;
+    expect(registerSchema.safeParse(noDepartment).success).toBe(false);
+    expect(
+      registerSchema.safeParse({ ...valid, department: "" }).success,
+    ).toBe(false);
+    expect(
+      registerSchema.safeParse({ ...valid, department: "   " }).success,
+    ).toBe(false);
+  });
+
+  it("ignores class and school ID sent at registration", () => {
+    // Class / school ID are not collected at sign-up any more; if a
+    // client still sends them they are stripped, not stored.
+    const parsed = registerSchema.safeParse({
+      ...valid,
+      className: "10B",
+      schoolId: "S123",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect("className" in parsed.data).toBe(false);
+      expect("schoolId" in parsed.data).toBe(false);
     }
   });
 

@@ -4,7 +4,7 @@
  * Requires a live DATABASE_URL; do not run it without one.
  */
 async function main() {
-  console.log("VBook seed: nothing to seed in Phase 1.");
+  console.log("VeeBook seed: nothing to seed in Phase 1.");
 }
 
 main().catch((error) => {

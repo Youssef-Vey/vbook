@@ -1,6 +1,6 @@
-# VBook — School Social Network
+# VeeBook — School Social Network
 
-VBook is a production-ready school social network: classmates connect, share
+VeeBook is a production-ready school social network: classmates connect, share
 posts, join groups, and message each other. This repo is built in phases by
 multiple agents; **Phase 1 was the foundation only** (scaffold + database).
 Auth, feed, friends, groups, messaging, notifications and the **admin
@@ -215,7 +215,7 @@ and audit it with `AUDIT_ACTIONS.SETTINGS_UPDATED`:
 ```prisma
 model SystemSetting {
   id                       String   @id @default("default")
-  schoolName               String   @default("VBook")
+  schoolName               String   @default("VeeBook")
   allowedEmailDomains      String[] @default([])
   registrationOpen         Boolean  @default(true)
   requireEmailVerification Boolean  @default(false) -- email verification was removed; accounts wait for admin approval
@@ -232,7 +232,7 @@ model SystemSetting {
 -- Migration SQL (PostgreSQL) for the model above:
 CREATE TABLE "SystemSetting" (
   "id" TEXT NOT NULL,
-  "schoolName" TEXT NOT NULL DEFAULT 'VBook',
+  "schoolName" TEXT NOT NULL DEFAULT 'VeeBook',
   "allowedEmailDomains" TEXT[] NOT NULL DEFAULT '{}',
   "registrationOpen" BOOLEAN NOT NULL DEFAULT true,
   "requireEmailVerification" BOOLEAN NOT NULL DEFAULT false, -- email verification was removed
@@ -478,4 +478,4 @@ Admin coverage (no live DB needed — DB and session are mocked):
 
 ## License
 
-Private — VBook.
+Private — VeeBook.

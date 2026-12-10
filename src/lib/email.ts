@@ -124,18 +124,18 @@ export function checkResetToken(
 function verificationHtml(code: string): string {
   return `
     <div style="font-family:sans-serif;max-width:480px;margin:0 auto">
-      <h1 style="font-size:20px">Verify your VBook account</h1>
+      <h1 style="font-size:20px">Verify your VeeBook account</h1>
       <p>Your verification code is:</p>
       <p style="font-size:32px;font-weight:bold;letter-spacing:6px">${code}</p>
       <p style="color:#666">This code expires in 5 minutes. If you did not
-      create a VBook account, you can ignore this email.</p>
+      create a VeeBook account, you can ignore this email.</p>
     </div>`;
 }
 
 function resetHtml(link: string): string {
   return `
     <div style="font-family:sans-serif;max-width:480px;margin:0 auto">
-      <h1 style="font-size:20px">Reset your VBook password</h1>
+      <h1 style="font-size:20px">Reset your VeeBook password</h1>
       <p>Click the link below to choose a new password. It expires in 1 hour.</p>
       <p><a href="${link}">Reset password</a></p>
       <p style="color:#666">If you did not request this, you can ignore this email.</p>
@@ -292,9 +292,9 @@ export async function sendVerificationCode(
 ): Promise<EmailResult> {
   return sendMail(
     email,
-    "Your VBook verification code",
+    "Your VeeBook verification code",
     verificationHtml(code),
-    `Your VBook verification code is ${code}. It expires in 5 minutes.`,
+    `Your VeeBook verification code is ${code}. It expires in 5 minutes.`,
   );
 }
 
@@ -305,8 +305,8 @@ export async function sendPasswordReset(
 ): Promise<EmailResult> {
   return sendMail(
     email,
-    "Reset your VBook password",
+    "Reset your VeeBook password",
     resetHtml(resetLink),
-    `Reset your VBook password (expires in 1 hour): ${resetLink}`,
+    `Reset your VeeBook password (expires in 1 hour): ${resetLink}`,
   );
 }

@@ -122,7 +122,7 @@ export async function findConversationBetween(
     },
     include: { members: { select: { userId: true } } },
   });
-  // All VBook conversations are 1:1; guard against a group row matching.
+  // All VeeBook conversations are 1:1; guard against a group row matching.
   if (candidate && candidate.members.length === 2) return candidate;
   return null;
 }

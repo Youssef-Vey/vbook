@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/logo";
 
 /** Centered layout for the auth pages (login / register / …). */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -6,8 +7,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className="flex min-h-screen flex-col">
       <header className="border-b py-4">
         <div className="container">
-          <Link href="/" className="text-lg font-bold tracking-tight">
-            VBook
+          <Link href="/" aria-label="VeeBook home">
+            <Logo size="sm" />
           </Link>
         </div>
       </header>
@@ -15,7 +16,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         {children}
       </main>
       <footer className="py-6 text-center text-sm text-muted-foreground">
-        VBook — the social network for your school
+        VeeBook — the social network for your school
       </footer>
     </div>
   );

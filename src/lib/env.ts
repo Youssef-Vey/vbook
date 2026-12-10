@@ -33,7 +33,7 @@ export const env = {
   nextAuthUrl: readEnv("NEXTAUTH_URL") ?? "http://localhost:3000",
   resendApiKey: readEnv("RESEND_API_KEY"),
   /** Address verification / reset emails are sent from. */
-  emailFrom: readEnv("EMAIL_FROM") ?? "VBook <onboarding@resend.dev>",
+  emailFrom: readEnv("EMAIL_FROM") ?? "VeeBook <onboarding@resend.dev>",
   // --- SMTP fallback (used only when RESEND_API_KEY is unset) --------------
   // See src/lib/email.ts. No SMTP client library is installed (package.json
   // is frozen for this phase), so the fallback is a small built-in client
@@ -47,7 +47,7 @@ export const env = {
   supabaseAnonKey: readEnv("SUPABASE_ANON_KEY"),
   /** Server-only. Never import this into a client component. */
   supabaseServiceRoleKey: readEnv("SUPABASE_SERVICE_ROLE_KEY"),
-  /** Public display name shown in the admin settings UI (default "VBook"). */
+  /** Public display name shown in the admin settings UI (default "VeeBook"). */
   schoolName: readEnv("NEXT_PUBLIC_SCHOOL_NAME"),
   /**
    * Comma-separated email domains allowed to register, e.g.

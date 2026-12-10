@@ -53,7 +53,7 @@ function LoginForm() {
 
   return (
     <AuthCard
-      title="Log in to VBook"
+      title="Log in to VeeBook"
       description="Welcome back — connect with your classmates."
     >
       <form onSubmit={onSubmit} className="space-y-4">
@@ -96,7 +96,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<AuthCard title="Log in to VBook">Loading…</AuthCard>}>
+    <Suspense fallback={<AuthCard title="Log in to VeeBook">Loading…</AuthCard>}>
       <LoginForm />
     </Suspense>
   );

@@ -1,4 +1,4 @@
-// VBook — Phase 1 database schema (PostgreSQL).
+// VeeBook — Phase 1 database schema (PostgreSQL).
 // Managed with Prisma 7. No live database is connected in this environment:
 // run `npx prisma migrate dev` (or `prisma db push`) once DATABASE_URL points
 // at a real Postgres instance (see .env.example — Neon free tier recommended).

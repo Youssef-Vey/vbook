@@ -32,8 +32,13 @@ describe("auth Zod schemas", () => {
       email: "jane@school.edu",
       password: "secret123",
       confirmPassword: "secret123",
+      department: "AAOC",
     };
     expect(registerSchema.safeParse(base).success).toBe(true);
+    // branch is required
+    expect(registerSchema.safeParse({ ...base, department: "" }).success).toBe(false);
+    const { department, ...noDepartment } = base;
+    expect(registerSchema.safeParse(noDepartment).success).toBe(false);
     // short username
     expect(registerSchema.safeParse({ ...base, username: "ab" }).success).toBe(false);
     // username with a dash is not allowed

@@ -132,7 +132,7 @@ describe("adminUserQuerySchema / adminReportQuerySchema", () => {
 
 describe("systemSettingsSchema", () => {
   const valid = {
-    schoolName: "VBook High",
+    schoolName: "VeeBook High",
     allowedEmailDomains: ["school.edu", "student.school.edu"],
     registrationOpen: true,
     requireEmailVerification: true,

@@ -39,9 +39,13 @@ export const registerSchema = z
     email: emailSchema,
     password: passwordSchema,
     confirmPassword: z.string(),
-    schoolId: z.string().trim().max(50).optional().nullable(),
-    className: z.string().trim().max(100).optional().nullable(),
-    department: z.string().trim().max(100).optional().nullable(),
+    // The branch the student studies (e.g. AAOC) — required at sign-up.
+    // Class and school ID are NOT collected at registration any more.
+    department: z
+      .string()
+      .trim()
+      .min(1, "branch is required")
+      .max(100, "branch must be at most 100 characters"),
     role: registerRoleSchema.optional().default("STUDENT"),
   })
   .refine((v) => v.password === v.confirmPassword, {

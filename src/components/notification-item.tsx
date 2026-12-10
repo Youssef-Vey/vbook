@@ -54,7 +54,7 @@ export function NotificationItem({
       <Avatar className="h-9 w-9 shrink-0">
         <AvatarImage
           src={actor?.avatarUrl ?? undefined}
-          alt={actor?.name ?? actor?.username ?? "VBook"}
+          alt={actor?.name ?? actor?.username ?? "VeeBook"}
         />
         <AvatarFallback>
           {actor
