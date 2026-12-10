@@ -1,0 +1,104 @@
+import Link from "next/link";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+
+export interface ProfileCardUser {
+  name: string | null;
+  username: string;
+  avatarUrl: string | null;
+  coverUrl: string | null;
+  bio: string | null;
+  className: string | null;
+  department: string | null;
+  role: string;
+  createdAt: Date | string;
+}
+
+function initials(name: string | null, username: string): string {
+  const source = name?.trim() || username;
+  return source
+    .split(/\s+/)
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
+
+/** Profile header: cover, avatar, bio, class/department, counts. */
+export function ProfileCard({
+  user,
+  counts,
+  isOwn,
+}: {
+  user: ProfileCardUser;
+  counts: { posts: number; friends: number };
+  isOwn: boolean;
+}) {
+  const joined =
+    user.createdAt instanceof Date
+      ? user.createdAt
+      : new Date(user.createdAt);
+  return (
+    <Card className="overflow-hidden">
+      <div className="relative h-36 bg-muted sm:h-48">
+        {user.coverUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={user.coverUrl}
+            alt={`${user.username} cover`}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="h-full w-full bg-gradient-to-r from-primary/30 via-muted to-primary/20" />
+        )}
+      </div>
+      <CardContent className="pt-0">
+        <div className="-mt-10 flex flex-wrap items-end justify-between gap-4">
+          <Avatar className="h-20 w-20 border-4 border-card">
+            <AvatarImage src={user.avatarUrl ?? undefined} alt={user.username} />
+            <AvatarFallback className="text-xl">
+              {initials(user.name, user.username)}
+            </AvatarFallback>
+          </Avatar>
+          {isOwn ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/settings">Edit profile</Link>
+            </Button>
+          ) : null}
+        </div>
+        <div className="mt-3">
+          <h1 className="text-2xl font-bold">{user.name ?? user.username}</h1>
+          <p className="text-sm text-muted-foreground">@{user.username}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Badge variant="secondary">{user.role}</Badge>
+            {user.className ? <Badge variant="outline">Class: {user.className}</Badge> : null}
+            {user.department ? (
+              <Badge variant="outline">{user.department}</Badge>
+            ) : null}
+          </div>
+          {user.bio ? <p className="mt-3 whitespace-pre-wrap text-sm">{user.bio}</p> : null}
+          <p className="mt-3 text-xs text-muted-foreground">
+            Joined{" "}
+            {joined.toLocaleDateString(undefined, {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            })}
+          </p>
+          <div className="mt-3 flex gap-6 text-sm">
+            <span>
+              <strong>{counts.friends}</strong>{" "}
+              <span className="text-muted-foreground">friends</span>
+            </span>
+            <span>
+              <strong>{counts.posts}</strong>{" "}
+              <span className="text-muted-foreground">posts</span>
+            </span>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

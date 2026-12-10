@@ -1,0 +1,548 @@
+// VBook — Phase 1 database schema (PostgreSQL).
+// Managed with Prisma 7. No live database is connected in this environment:
+// run `npx prisma migrate dev` (or `prisma db push`) once DATABASE_URL points
+// at a real Postgres instance (see .env.example — Neon free tier recommended).
+// Validate offline with `npx prisma validate`; generate the client with
+// `npx prisma generate`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Prisma 7 removed `url` from schema files: the connection string lives in
+  // prisma.config.ts (used by Migrate) and the client gets it via the
+  // @prisma/adapter-pg driver adapter in src/lib/db.ts.
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  TEACHER
+  STUDENT
+  STAFF
+}
+
+enum AccountStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  BANNED
+}
+
+enum Privacy {
+  PUBLIC
+  FRIENDS
+  PRIVATE
+}
+
+enum GroupPrivacy {
+  PUBLIC
+  PRIVATE
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+enum ReactionType {
+  LIKE
+  LOVE
+  HAHA
+  WOW
+  SAD
+  ANGRY
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  BLOCKED
+}
+
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
+enum MessageStatus {
+  SENT
+  DELIVERED
+  READ
+}
+
+enum NotificationType {
+  FRIEND_REQUEST
+  FRIEND_ACCEPTED
+  LIKE
+  COMMENT
+  REPLY
+  MESSAGE
+  MENTION
+  GROUP_INVITE
+  REPORT
+}
+
+enum GroupMemberRole {
+  MEMBER
+  ADMIN
+}
+
+enum ReportTargetType {
+  POST
+  COMMENT
+  USER
+  MESSAGE
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWED
+  RESOLVED
+  DISMISSED
+}
+
+// ---------------------------------------------------------------------------
+// Auth / users
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String        @id @default(cuid())
+  name          String?
+  username      String        @unique
+  email         String        @unique
+  emailVerified DateTime?
+  // Nullable: OAuth-only accounts (see Account) have no local password.
+  passwordHash  String?
+  schoolId      String?
+  className     String?
+  department    String?
+  role          Role          @default(STUDENT)
+  status        AccountStatus @default(PENDING)
+  bio           String?
+  avatarUrl     String?
+  coverUrl      String?
+  privacy       Privacy       @default(PUBLIC)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  profile       UserProfile?
+  accounts      Account[]
+  sessions      Session[]
+
+  posts         Post[]
+  postMedia     PostMedia[]      @relation("PostMediaUploader")
+  comments      Comment[]
+  reactions     Reaction[]
+  sentRequests  FriendRequest[]  @relation("FriendRequestSender")
+  receivedRequests FriendRequest[] @relation("FriendRequestReceiver")
+  friendships   Friendship[]     @relation("FriendshipUser")
+  friendOf      Friendship[]     @relation("FriendshipFriend")
+  conversations ConversationMember[]
+  sentMessages  Message[]
+  notifications Notification[]   @relation("NotificationUser")
+  actedNotifications Notification[] @relation("NotificationActor")
+  createdGroups Group[]
+  groupMemberships GroupMember[]
+  reportsMade   Report[]         @relation("ReportReporter")
+  reportsResolved Report[]       @relation("ReportResolver")
+  blocksMade    Block[]          @relation("BlockBlocker")
+  blocksReceived Block[]         @relation("BlockBlocked")
+  savedPosts    SavedPost[]
+  auditLogs     AuditLog[]
+
+  @@index([username])
+  @@index([email])
+  @@index([schoolId])
+  @@index([className])
+  @@index([role])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model UserProfile {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio        String?
+  avatarUrl  String?
+  coverUrl   String?
+  className  String?
+  department String?
+  schoolId   String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([schoolId])
+  @@index([className])
+}
+
+// NextAuth (Auth.js v5) — database session strategy tables.
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model EmailVerificationCode {
+  id        String   @id @default(cuid())
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  email     String
+  tokenHash String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email])
+  @@index([expiresAt])
+}
+
+// ---------------------------------------------------------------------------
+// Posts / feed
+// ---------------------------------------------------------------------------
+
+model Post {
+  id             String    @id @default(cuid())
+  authorId       String
+  author         User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  content        String    @db.Text
+  linkUrl        String?
+  groupId        String?
+  group          Group?    @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  isAnnouncement Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  media     PostMedia[]
+  comments  Comment[]
+  reactions Reaction[]
+  savedBy   SavedPost[]
+  reports   Report[]   @relation("ReportPost")
+
+  @@index([authorId])
+  @@index([createdAt])
+  @@index([groupId])
+  @@index([isAnnouncement])
+}
+
+model PostMedia {
+  id        String    @id @default(cuid())
+  postId    String
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  // Uploader is tracked separately from the post author so re-shared /
+  // admin-attached media keeps provenance. Nullable for legacy rows.
+  uploaderId String?
+  uploader   User?     @relation("PostMediaUploader", fields: [uploaderId], references: [id], onDelete: SetNull)
+  url       String
+  type      MediaType
+  createdAt DateTime  @default(now())
+
+  @@index([postId])
+}
+
+model Comment {
+  id        String    @id @default(cuid())
+  postId    String
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parentId  String?
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
+  content   String    @db.Text
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  reactions Reaction[]
+  reports   Report[]   @relation("ReportComment")
+
+  @@index([postId])
+  @@index([authorId])
+  @@index([parentId])
+  @@index([createdAt])
+}
+
+model Reaction {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postId    String?
+  post      Post?        @relation(fields: [postId], references: [id], onDelete: Cascade)
+  commentId String?
+  comment   Comment?     @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  type      ReactionType
+  createdAt DateTime     @default(now())
+
+  // Exactly one of postId / commentId must be set — enforced at the
+  // application layer (Postgres cannot express it in a Prisma @@unique).
+  // NOTE: Postgres treats NULL as distinct in unique indexes, so the
+  // uniqueness below only binds rows that share a non-null target.
+  @@unique([userId, postId])
+  @@unique([userId, commentId])
+  @@index([postId])
+  @@index([commentId])
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Friends
+// ---------------------------------------------------------------------------
+
+model Friendship {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation("FriendshipUser", fields: [userId], references: [id], onDelete: Cascade)
+  friendId  String
+  friend    User             @relation("FriendshipFriend", fields: [friendId], references: [id], onDelete: Cascade)
+  status    FriendshipStatus @default(ACCEPTED)
+  createdAt DateTime         @default(now())
+
+  @@unique([userId, friendId])
+  @@index([friendId])
+  @@index([status])
+}
+
+model FriendRequest {
+  id         String              @id @default(cuid())
+  senderId   String
+  sender     User                @relation("FriendRequestSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId String
+  receiver   User                @relation("FriendRequestReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  status     FriendRequestStatus @default(PENDING)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  @@unique([senderId, receiverId])
+  @@index([receiverId])
+  @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Messaging
+// ---------------------------------------------------------------------------
+
+model Conversation {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members  ConversationMember[]
+  messages Message[]
+
+  @@index([updatedAt])
+}
+
+model ConversationMember {
+  id             String    @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt     DateTime?
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String        @id @default(cuid())
+  conversationId String
+  conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User          @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  content        String        @db.Text
+  imageUrl       String?
+  status         MessageStatus @default(SENT)
+  createdAt      DateTime      @default(now())
+  deletedAt      DateTime?
+
+  reports Report[] @relation("ReportMessage")
+
+  @@index([conversationId])
+  @@index([senderId])
+  @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Notifications
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id         String           @id @default(cuid())
+  userId     String
+  user       User             @relation("NotificationUser", fields: [userId], references: [id], onDelete: Cascade)
+  actorId    String?
+  actor      User?            @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
+  type       NotificationType
+  entityId   String?
+  entityType String?
+  message    String
+  isRead     Boolean          @default(false)
+  createdAt  DateTime         @default(now())
+
+  @@index([userId])
+  @@index([userId, isRead])
+  @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Groups
+// ---------------------------------------------------------------------------
+
+model Group {
+  id          String        @id @default(cuid())
+  name        String
+  description String?       @db.Text
+  privacy     GroupPrivacy  @default(PUBLIC)
+  creatorId   String
+  creator     User          @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  coverUrl    String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  members GroupMember[]
+  posts   Post[]
+
+  @@index([creatorId])
+  @@index([name])
+  @@index([privacy])
+  @@index([createdAt])
+}
+
+model GroupMember {
+  id       String          @id @default(cuid())
+  groupId  String
+  group    Group           @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role     GroupMemberRole @default(MEMBER)
+  joinedAt DateTime        @default(now())
+
+  @@unique([groupId, userId])
+  @@index([userId])
+  @@index([role])
+}
+
+// ---------------------------------------------------------------------------
+// Moderation / safety
+// ---------------------------------------------------------------------------
+
+model Report {
+  id           String           @id @default(cuid())
+  reporterId   String
+  reporter     User             @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetType   ReportTargetType
+  targetId     String
+  // Optional typed links to the reported row (at most one is set, matching
+  // targetType). targetId is the canonical identifier; these relations exist
+  // for cascade cleanup and convenient joins.
+  postId       String?
+  post         Post?            @relation("ReportPost", fields: [postId], references: [id], onDelete: Cascade)
+  commentId    String?
+  comment      Comment?         @relation("ReportComment", fields: [commentId], references: [id], onDelete: Cascade)
+  messageId    String?
+  message      Message?         @relation("ReportMessage", fields: [messageId], references: [id], onDelete: Cascade)
+  reason       String           @db.Text
+  status       ReportStatus     @default(PENDING)
+  createdAt    DateTime         @default(now())
+  resolvedById String?
+  resolvedBy   User?            @relation("ReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedAt   DateTime?
+
+  @@index([targetType, targetId])
+  @@index([status])
+  @@index([reporterId])
+  @@index([createdAt])
+}
+
+model Block {
+  id        String   @id @default(cuid())
+  blockerId String
+  blocker   User     @relation("BlockBlocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("BlockBlocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+model SavedPost {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, postId])
+  @@index([userId])
+  @@index([postId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  targetType String?
+  targetId   String?
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId])
+  @@index([createdAt])
+  @@index([action])
+  @@index([targetType, targetId])
+}
