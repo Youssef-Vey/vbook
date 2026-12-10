@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { MessageCircle, Search } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,6 +20,7 @@ import { initials, type FriendRequestItem, type PublicUser } from "@/components/
 type Tab = "received" | "sent" | "friends" | "suggestions";
 
 export function FriendsClient({ userId }: { userId: string }) {
+  const router = useRouter();
   const { toast } = useToast();
   const [tab, setTab] = useState<Tab>("received");
   const [received, setReceived] = useState<FriendRequestItem[]>([]);
@@ -83,6 +86,21 @@ export function FriendsClient({ userId }: { userId: string }) {
   function removeRequest(id: string) {
     setReceived((prev) => prev.filter((r) => r.id !== id));
     setSent((prev) => prev.filter((r) => r.id !== id));
+  }
+
+  async function messageFriend(friendId: string) {
+    try {
+      const res = await fetch("/api/conversations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recipientId: friendId }),
+      });
+      if (!res.ok) throw new Error("Could not open the conversation");
+      const data = (await res.json()) as { conversation: { id: string } };
+      router.push(`/messages?conversationId=${encodeURIComponent(data.conversation.id)}`);
+    } catch {
+      toast({ title: "Could not open the conversation", variant: "destructive" });
+    }
   }
 
   return (
@@ -176,12 +194,21 @@ export function FriendsClient({ userId }: { userId: string }) {
                     <AvatarFallback>{initials(f)}</AvatarFallback>
                   </Avatar>
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{f.name ?? f.username}</p>
+                    <Link href={`/profile/${f.username}`} className="font-semibold hover:underline">
+                      {f.name ?? f.username}
+                    </Link>
                     <p className="truncate text-sm text-muted-foreground">
                       @{f.username}
                       {f.className ? ` · ${f.className}` : ""}
                     </p>
                   </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void messageFriend(f.id)}
+                  >
+                    <MessageCircle /> Message
+                  </Button>
                   <Button
                     size="sm"
                     variant="outline"

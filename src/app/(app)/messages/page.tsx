@@ -3,10 +3,13 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { io, type Socket } from "socket.io-client";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { ConversationList } from "@/components/conversation-list";
 import { MessageThread } from "@/components/message-thread";
 import { SOCKET_EVENTS } from "@/lib/socket-events";
+import { initials, type PublicUser } from "@/components/feed-types";
 import type { ConversationListItem, MessageItem } from "@/lib/messaging";
 
 /**
@@ -37,6 +40,9 @@ function MessagesPageInner() {
   const [typingNames, setTypingNames] = useState<string[]>([]);
   const [socketConnected, setSocketConnected] = useState(false);
   const [loadingConvs, setLoadingConvs] = useState(true);
+  const [myId, setMyId] = useState("");
+  const [newQuery, setNewQuery] = useState("");
+  const [newResults, setNewResults] = useState<PublicUser[]>([]);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
 
   const socketRef = useRef<Socket | null>(null);
@@ -73,10 +79,54 @@ function MessagesPageInner() {
     }
   }, []);
 
-  // Initial conversation list.
+  // Initial conversation list + my own id (to hide myself from new-message search).
   useEffect(() => {
     void refreshConversations();
+    void fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { user?: { id?: string } } | null) => {
+        if (d?.user?.id) setMyId(d.user.id);
+      })
+      .catch(() => undefined);
   }, [refreshConversations]);
+
+  // "New message" search: find people to start a conversation with.
+  useEffect(() => {
+    if (!newQuery.trim()) {
+      setNewResults([]);
+      return;
+    }
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/users?q=${encodeURIComponent(newQuery.trim())}&limit=8`,
+        );
+        const data = (await res.json()) as { users: PublicUser[] };
+        setNewResults((data.users ?? []).filter((u) => u.id !== myId));
+      } catch {
+        setNewResults([]);
+      }
+    }, 300);
+    return () => clearTimeout(t);
+  }, [newQuery, myId]);
+
+  async function startConversation(user: PublicUser) {
+    try {
+      const res = await fetch("/api/conversations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recipientId: user.id }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { conversation: { id: string } };
+      setNewQuery("");
+      setNewResults([]);
+      await refreshConversations();
+      selectConversation(data.conversation.id);
+    } catch {
+      // Leave the list as-is; the user can retry.
+    }
+  }
 
   // Selected conversation: load its messages + resolve my own user id
   // (the member who isn't the other participant) for bubble alignment.
@@ -287,14 +337,45 @@ function MessagesPageInner() {
 
   return (
     <div className="grid h-[calc(100vh-7rem)] gap-4 md:grid-cols-[320px_1fr]">
-      <Card className="overflow-hidden">
-        <div className="border-b px-4 py-3">
+      <Card className="flex flex-col overflow-hidden">
+        <div className="shrink-0 border-b px-4 py-3">
           <h1 className="text-lg font-semibold">Messages</h1>
           <p className="text-xs text-muted-foreground">
             {socketConnected ? "● Live" : "○ Polling every 5s"}
           </p>
         </div>
-        <div className="h-[calc(100%-3.5rem)] overflow-y-auto">
+        <div className="shrink-0 border-b px-3 py-2">
+          <Input
+            placeholder="New message — search people…"
+            value={newQuery}
+            onChange={(e) => setNewQuery(e.target.value)}
+          />
+          {newResults.length > 0 && (
+            <ul className="mt-2 space-y-1">
+              {newResults.map((u) => (
+                <li key={u.id}>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-accent"
+                    onClick={() => void startConversation(u)}
+                  >
+                    <Avatar className="h-7 w-7">
+                      <AvatarImage src={u.avatarUrl ?? undefined} />
+                      <AvatarFallback>{initials(u)}</AvatarFallback>
+                    </Avatar>
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                      {u.name ?? u.username}
+                    </span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      @{u.username}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">
           <ConversationList
             conversations={conversations}
             selectedId={selectedId}

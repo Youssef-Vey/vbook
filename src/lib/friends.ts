@@ -6,6 +6,7 @@ import type { PrismaClient } from "@prisma/client";
  */
 
 export type ExistingFriendRequest = {
+  id: string;
   senderId: string;
   receiverId: string;
   status: "PENDING" | "ACCEPTED" | "REJECTED" | "CANCELLED";
@@ -124,7 +125,7 @@ export async function findFriendRequestBetween(
       ],
     },
     orderBy: { createdAt: "desc" },
-    select: { senderId: true, receiverId: true, status: true },
+    select: { id: true, senderId: true, receiverId: true, status: true },
   });
   return row;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { Crown, Lock, Shield, Trash2, Users } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -221,7 +222,9 @@ export function GroupDetailClient({ groupId, userId }: { groupId: string; userId
                 </Avatar>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">
-                    {m.user.name ?? m.user.username}
+                    <Link href={`/profile/${m.user.username}`} className="hover:underline">
+                      {m.user.name ?? m.user.username}
+                    </Link>
                     {m.user.id === group.creatorId && (
                       <Crown className="ml-1 inline size-3 text-amber-500" />
                     )}

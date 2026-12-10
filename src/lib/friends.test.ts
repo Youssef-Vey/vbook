@@ -36,13 +36,13 @@ describe("canSendFriendRequest", () => {
     expect(
       canSendFriendRequest({
         ...base,
-        existingRequest: { senderId: "user-a", receiverId: "user-b", status: "PENDING" },
+        existingRequest: { id: "req-1", senderId: "user-a", receiverId: "user-b", status: "PENDING" },
       }),
     ).toEqual({ ok: false, reason: expect.stringContaining("already pending") });
     expect(
       canSendFriendRequest({
         ...base,
-        existingRequest: { senderId: "user-b", receiverId: "user-a", status: "PENDING" },
+        existingRequest: { id: "req-1", senderId: "user-b", receiverId: "user-a", status: "PENDING" },
       }).ok,
     ).toBe(false);
   });
@@ -51,7 +51,7 @@ describe("canSendFriendRequest", () => {
     expect(
       canSendFriendRequest({
         ...base,
-        existingRequest: { senderId: "user-a", receiverId: "user-b", status: "ACCEPTED" },
+        existingRequest: { id: "req-1", senderId: "user-a", receiverId: "user-b", status: "ACCEPTED" },
       }).ok,
     ).toBe(false);
   });
@@ -60,13 +60,13 @@ describe("canSendFriendRequest", () => {
     expect(
       canSendFriendRequest({
         ...base,
-        existingRequest: { senderId: "user-a", receiverId: "user-b", status: "REJECTED" },
+        existingRequest: { id: "req-1", senderId: "user-a", receiverId: "user-b", status: "REJECTED" },
       }),
     ).toEqual({ ok: true });
     expect(
       canSendFriendRequest({
         ...base,
-        existingRequest: { senderId: "user-b", receiverId: "user-a", status: "CANCELLED" },
+        existingRequest: { id: "req-1", senderId: "user-b", receiverId: "user-a", status: "CANCELLED" },
       }),
     ).toEqual({ ok: true });
   });

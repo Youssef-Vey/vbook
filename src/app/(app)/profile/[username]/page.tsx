@@ -1,15 +1,20 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { areFriends, isBlockedBetween } from "@/lib/friends";
+import { areFriends, findFriendRequestBetween, isBlockedBetween } from "@/lib/friends";
+import { postInclude, serializePosts } from "@/lib/api";
 import { ProfileCard } from "@/components/profile-card";
+import { ProfileActions } from "@/components/profile-actions";
 import { Card, CardContent } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ProfilePosts } from "./profile-posts";
 
 /**
- * GET /profile/[username] — public profile page.
+ * GET /profile/[username] — profile page.
  * Shows avatar, cover, bio, class/department, joined date, friend + post
- * counts, and the user's own posts. Privacy is honoured:
+ * counts, friend/message actions (Add Friend / Request sent / Friends +
+ * Message — Facebook-style), and the user's posts rendered with the same
+ * interactive PostCard as the home feed (like / comment / share), plus a
+ * composer on your own profile. Privacy is honoured:
  * - PRIVATE: only the owner sees the full profile.
  * - FRIENDS: only the owner and their friends see posts.
  * - Blocked either way: the profile is not shown.
@@ -22,6 +27,7 @@ export default async function ProfilePage({
   const { username } = await params;
   const session = await auth();
   const viewerId = session?.user?.id ?? null;
+  if (!viewerId) redirect("/login");
 
   const user = await db.user.findUnique({
     where: { username },
@@ -46,25 +52,29 @@ export default async function ProfilePage({
   }
 
   const isFriend = viewerId && !isOwn ? await areFriends(db, viewerId, user.id) : false;
+  const pendingRequest =
+    viewerId && !isOwn
+      ? await findFriendRequestBetween(db, viewerId, user.id)
+      : null;
   const canSeePosts =
     isOwn || user.privacy === "PUBLIC" || (user.privacy === "FRIENDS" && isFriend);
 
-  const [postCount, friendsAsUser, friendsAsFriend, posts] = await Promise.all([
+  const [postCount, friendsAsUser, friendsAsFriend, rawPosts] = await Promise.all([
     db.post.count({ where: { authorId: user.id } }),
     db.friendship.count({ where: { userId: user.id, status: "ACCEPTED" } }),
     db.friendship.count({ where: { friendId: user.id, status: "ACCEPTED" } }),
     canSeePosts
       ? db.post.findMany({
           where: { authorId: user.id },
-          include: {
-            media: true,
-            _count: { select: { reactions: true, comments: true } },
-          },
+          include: postInclude,
           orderBy: { createdAt: "desc" },
           take: 20,
         })
       : Promise.resolve([]),
   ]);
+  // Same serialization as the feed: the viewer's reaction/save state on
+  // every post, so PostCard works exactly like it does on the home feed.
+  const posts = await serializePosts(rawPosts, viewerId);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -82,6 +92,16 @@ export default async function ProfilePage({
         }}
         counts={{ posts: postCount, friends: friendsAsUser + friendsAsFriend }}
         isOwn={isOwn}
+        actions={
+          isOwn ? undefined : (
+            <ProfileActions
+              viewerId={viewerId}
+              profileUserId={user.id}
+              isFriend={isFriend}
+              pendingRequest={pendingRequest}
+            />
+          )
+        }
       />
 
       {!canSeePosts ? (
@@ -95,70 +115,7 @@ export default async function ProfilePage({
       ) : (
         <section aria-label="Posts" className="space-y-4">
           <h2 className="text-lg font-semibold">Posts</h2>
-          {posts.length === 0 ? (
-            <Card>
-              <CardContent className="py-10 text-center text-muted-foreground">
-                {isOwn ? "You haven't posted anything yet." : "No posts yet."}
-              </CardContent>
-            </Card>
-          ) : (
-            posts.map((post) => (
-              <Card key={post.id}>
-                <CardContent className="space-y-3 pt-6">
-                  <div className="flex items-center gap-3">
-                    <Avatar className="h-9 w-9">
-                      <AvatarImage
-                        src={user.avatarUrl ?? undefined}
-                        alt={user.username}
-                      />
-                      <AvatarFallback>
-                        {(user.name ?? user.username).slice(0, 2).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <p className="text-sm font-medium">{user.name ?? user.username}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {new Date(post.createdAt).toLocaleString(undefined, {
-                          year: "numeric",
-                          month: "short",
-                          day: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </p>
-                    </div>
-                  </div>
-                  <p className="whitespace-pre-wrap text-sm">{post.content}</p>
-                  {post.linkUrl ? (
-                    <a
-                      href={post.linkUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="block truncate text-sm text-primary hover:underline"
-                    >
-                      {post.linkUrl}
-                    </a>
-                  ) : null}
-                  {post.media.map((m) =>
-                    m.type === "IMAGE" ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        key={m.id}
-                        src={m.url}
-                        alt=""
-                        className="max-h-96 w-full rounded-md object-cover"
-                      />
-                    ) : (
-                      <video key={m.id} src={m.url} controls className="w-full rounded-md" />
-                    ),
-                  )}
-                  <p className="text-xs text-muted-foreground">
-                    {post._count.reactions} reactions · {post._count.comments} comments
-                  </p>
-                </CardContent>
-              </Card>
-            ))
-          )}
+          <ProfilePosts posts={posts} currentUserId={viewerId} isOwn={isOwn} />
         </section>
       )}
     </div>

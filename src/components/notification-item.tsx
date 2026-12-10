@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -44,6 +45,26 @@ export function NotificationItem({
   onDelete,
 }: NotificationItemProps) {
   const actor = notification.actor;
+  const actorHref = actor ? `/profile/${actor.username}` : null;
+  // Where "View" goes. MESSAGE notifications carry a message id (not a
+  // conversation id), so they open the messages list; friend requests open
+  // the Friends page where they can be answered; likes/comments have no
+  // post page, so they open the actor's profile.
+  const viewHref =
+    notification.type === "FRIEND_REQUEST" ||
+    notification.type === "FRIEND_ACCEPTED"
+      ? "/friends"
+      : notification.type === "MESSAGE"
+        ? "/messages"
+        : notification.type === "GROUP_INVITE"
+          ? "/groups"
+          : actorHref;
+  // MESSAGE bodies already contain the sender's name
+  // ("Diana sent you a message"); every other type is a bare fragment
+  // ("sent you a friend request") that needs the actor's name in front.
+  const showActorName =
+    notification.type !== "MESSAGE" && actor !== null;
+
   return (
     <div
       className={cn(
@@ -51,17 +72,26 @@ export function NotificationItem({
         !notification.isRead && "bg-accent/50"
       )}
     >
-      <Avatar className="h-9 w-9 shrink-0">
-        <AvatarImage
-          src={actor?.avatarUrl ?? undefined}
-          alt={actor?.name ?? actor?.username ?? "VeeBook"}
-        />
-        <AvatarFallback>
-          {actor
-            ? (actor.name ?? actor.username).slice(0, 2).toUpperCase()
-            : "VB"}
-        </AvatarFallback>
-      </Avatar>
+      {actorHref ? (
+        <Link href={actorHref} className="shrink-0" aria-label={`${actor?.name ?? actor?.username ?? "User"}'s profile`}>
+          <Avatar className="h-9 w-9">
+            <AvatarImage
+              src={actor?.avatarUrl ?? undefined}
+              alt={actor?.name ?? actor?.username ?? "VeeBook"}
+            />
+            <AvatarFallback>
+              {actor
+                ? (actor.name ?? actor.username).slice(0, 2).toUpperCase()
+                : "VB"}
+            </AvatarFallback>
+          </Avatar>
+        </Link>
+      ) : (
+        <Avatar className="h-9 w-9 shrink-0">
+          <AvatarImage src={undefined} alt="VeeBook" />
+          <AvatarFallback>VB</AvatarFallback>
+        </Avatar>
+      )}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-secondary-foreground">
@@ -71,8 +101,22 @@ export function NotificationItem({
             {new Date(notification.createdAt).toLocaleString()}
           </span>
         </div>
-        <p className="mt-1 text-sm">{notification.message}</p>
+        <p className="mt-1 text-sm">
+          {showActorName && actorHref ? (
+            <>
+              <Link href={actorHref} className="font-semibold hover:underline">
+                {actor?.name ?? actor?.username}
+              </Link>{" "}
+            </>
+          ) : null}
+          {notification.message}
+        </p>
         <div className="mt-2 flex gap-2">
+          {viewHref && (
+            <Button type="button" variant="outline" size="sm" asChild>
+              <Link href={viewHref}>View</Link>
+            </Button>
+          )}
           {!notification.isRead && onMarkRead && (
             <Button
               type="button"

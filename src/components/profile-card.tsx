@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -26,15 +27,19 @@ function initials(name: string | null, username: string): string {
     .toUpperCase();
 }
 
-/** Profile header: cover, avatar, bio, class/department, counts. */
+/** Profile header: cover, avatar, bio, class/department, counts.
+ * `actions` renders next to "Edit profile" — e.g. the friend/message
+ * buttons (ProfileActions) on someone else's profile. */
 export function ProfileCard({
   user,
   counts,
   isOwn,
+  actions,
 }: {
   user: ProfileCardUser;
   counts: { posts: number; friends: number };
   isOwn: boolean;
+  actions?: ReactNode;
 }) {
   const joined =
     user.createdAt instanceof Date
@@ -62,11 +67,14 @@ export function ProfileCard({
               {initials(user.name, user.username)}
             </AvatarFallback>
           </Avatar>
-          {isOwn ? (
-            <Button asChild variant="outline" size="sm" className="rounded-full">
-              <Link href="/settings">Edit profile</Link>
-            </Button>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            {actions}
+            {isOwn ? (
+              <Button asChild variant="outline" size="sm" className="rounded-full">
+                <Link href="/settings">Edit profile</Link>
+              </Button>
+            ) : null}
+          </div>
         </div>
         <div className="mt-3">
           <h1 className="text-2xl font-bold sm:text-3xl">{user.name ?? user.username}</h1>

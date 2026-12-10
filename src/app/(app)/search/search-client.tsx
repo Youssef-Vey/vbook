@@ -2,17 +2,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import Link from "next/link";
 import { Search } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GroupCard } from "@/components/group-card";
+import { FriendSuggestionCard } from "@/components/friend-request-card";
 import { PostCard } from "@/components/post-card";
-import { initials, type FeedPost, type GroupSummary, type PublicUser } from "@/components/feed-types";
+import { type FeedPost, type GroupSummary, type PublicUser } from "@/components/feed-types";
 
 type SearchType = "users" | "posts" | "groups" | "classes";
 type ClassResult = { className: string; memberCount: number };
@@ -111,25 +110,10 @@ export function SearchClient({ userId }: { userId: string }) {
           {users.length === 0 ? (
             <p className="text-sm text-muted-foreground">No people found for “{debounced}”.</p>
           ) : (
-            users.map((u) => (
-              <Card key={u.id}>
-                <CardContent className="flex items-center gap-3 pt-6">
-                  <Avatar>
-                    <AvatarImage src={u.avatarUrl ?? undefined} />
-                    <AvatarFallback>{initials(u)}</AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0 flex-1">
-                    <Link href={`/profile/${u.username}`} className="font-semibold hover:underline">
-                      {u.name ?? u.username}
-                    </Link>
-                    <p className="truncate text-sm text-muted-foreground">
-                      @{u.username}
-                      {u.className ? ` · ${u.className}` : ""}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            ))
+            // Same card as the Friends page suggestions: profile link +
+            // a working Add Friend button (a found user you cannot act
+            // on is a dead end).
+            users.map((u) => <FriendSuggestionCard key={u.id} user={u} />)
           )}
         </div>
       ) : type === "posts" ? (
