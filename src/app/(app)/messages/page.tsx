@@ -24,10 +24,6 @@ import type { ConversationListItem, MessageItem } from "@/lib/messaging";
  * or without a socket.
  */
 
-type ConversationDetail = {
-  members: { user: { id: string } }[];
-};
-
 function MessagesPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -85,7 +81,14 @@ function MessagesPageInner() {
     void fetch("/api/auth/me")
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { user?: { id?: string } } | null) => {
-        if (d?.user?.id) setMyId(d.user.id);
+        if (d?.user?.id) {
+          setMyId(d.user.id);
+          // Same id drives bubble alignment in MessageThread (own messages
+          // right + blue, theirs left + grey). It used to be derived from
+          // the conversation members, which raced the conversation list
+          // loading and left every bubble on the left.
+          setCurrentUserId(d.user.id);
+        }
       })
       .catch(() => undefined);
   }, [refreshConversations]);
@@ -128,30 +131,13 @@ function MessagesPageInner() {
     }
   }
 
-  // Selected conversation: load its messages + resolve my own user id
-  // (the member who isn't the other participant) for bubble alignment.
+  // Selected conversation: load its messages.
   useEffect(() => {
     if (!selectedId) {
       setMessages([]);
-      setCurrentUserId("");
       return;
     }
     void refreshMessages(selectedId);
-    void (async () => {
-      const conv = conversations.find((c) => c.id === selectedId);
-      if (!conv?.otherUser) return;
-      try {
-        const res = await fetch(`/api/conversations/${selectedId}`);
-        if (!res.ok) return;
-        const data: { conversation: ConversationDetail } = await res.json();
-        const me = data.conversation.members.find(
-          (m) => m.user.id !== conv.otherUser?.id
-        );
-        if (me) setCurrentUserId(me.user.id);
-      } catch {
-        // Non-critical: bubbles just won't align until a message arrives.
-      }
-    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
 
