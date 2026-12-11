@@ -8,6 +8,7 @@ import {
   Home,
   MessageCircle,
   Search,
+  Store,
   User,
   Users,
   UsersRound,
@@ -23,6 +24,7 @@ const ICONS = {
   groups: UsersRound,
   messages: MessageCircle,
   games: Gamepad2,
+  marketplace: Store,
   notifications: Bell,
   profile: User,
 } as const;

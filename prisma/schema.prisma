@@ -123,6 +123,27 @@ enum GameRoomStatus {
   FINISHED
 }
 
+enum ListingCategory {
+  BOOKS
+  ELECTRONICS
+  SCHOOL_SUPPLIES
+  CLOTHES
+  SPORTS
+  OTHER
+}
+
+enum ListingCondition {
+  NEW
+  LIKE_NEW
+  GOOD
+}
+
+enum ListingStatus {
+  ACTIVE
+  SOLD
+  REMOVED
+}
+
 // ---------------------------------------------------------------------------
 // Auth / users
 // ---------------------------------------------------------------------------
@@ -184,6 +205,8 @@ model User {
   auditLogs     AuditLog[]
   hostedGameRooms GameRoom[]   @relation("GameRoomHost")
   gamePlayers   GamePlayer[]
+  listings      Listing[]
+  listingFavorites ListingFavorite[]
 
   @@index([username])
   @@index([email])
@@ -617,4 +640,44 @@ model GamePlayer {
   @@unique([roomId, userId])
   @@unique([roomId, seat])
   @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Marketplace (students buy/sell within the school; see src/lib/marketplace)
+// ---------------------------------------------------------------------------
+
+model Listing {
+  id          String           @id @default(cuid())
+  sellerId    String
+  seller      User             @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  title       String
+  description String           @default("")
+  /** Price in Moroccan dirhams (whole DH, always > 0). */
+  price       Int
+  category    ListingCategory
+  condition   ListingCondition
+  /** Photo URLs from /api/upload (Supabase), 1–5, first is the cover. */
+  photos      String[]         @default([])
+  status      ListingStatus    @default(ACTIVE)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  favorites ListingFavorite[]
+
+  @@index([status, createdAt])
+  @@index([category])
+  @@index([sellerId])
+}
+
+model ListingFavorite {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, listingId])
+  @@index([userId])
+  @@index([listingId])
 }

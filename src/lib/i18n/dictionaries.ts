@@ -19,6 +19,7 @@ import * as notifications from "./dict/notifications";
 import * as search from "./dict/search";
 import * as settings from "./dict/settings";
 import * as games from "./dict/games";
+import * as marketplace from "./dict/marketplace";
 import * as admin from "./dict/admin";
 
 export const DICT_FRAGMENTS = {
@@ -35,6 +36,7 @@ export const DICT_FRAGMENTS = {
   search,
   settings,
   games,
+  marketplace,
   admin,
 } as const;
 
@@ -52,6 +54,7 @@ const en = {
   ...search.en,
   ...settings.en,
   ...games.en,
+  ...marketplace.en,
   ...admin.en,
 };
 
@@ -71,6 +74,7 @@ const fr: Record<TranslationKey, string> = {
   ...search.fr,
   ...settings.fr,
   ...games.fr,
+  ...marketplace.fr,
   ...admin.fr,
 };
 
@@ -88,6 +92,7 @@ const ar: Record<TranslationKey, string> = {
   ...search.ar,
   ...settings.ar,
   ...games.ar,
+  ...marketplace.ar,
   ...admin.ar,
 };
 

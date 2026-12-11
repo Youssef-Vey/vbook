@@ -11,6 +11,7 @@ import {
   PenLine,
   Search,
   Settings,
+  Store,
   Trophy,
   User,
   Users,
@@ -65,6 +66,7 @@ const NAV_LINKS = [
   { href: "/groups", labelKey: "common.groups", icon: UsersRound },
   { href: "/messages", labelKey: "common.messages", icon: MessageCircle },
   { href: "/games", labelKey: "common.games", icon: Gamepad2 },
+  { href: "/marketplace", labelKey: "common.marketplace", icon: Store },
   { href: "/notifications", labelKey: "common.notifications", icon: Bell },
   { href: "/settings", labelKey: "common.settings", icon: Settings },
 ] as const;

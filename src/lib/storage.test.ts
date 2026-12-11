@@ -104,10 +104,11 @@ describe("parseUploadFolder", () => {
     expect(parseUploadFolder("   ")).toBe("posts");
   });
 
-  it("accepts exactly posts, avatars and covers", () => {
+  it("accepts exactly posts, avatars, covers and marketplace", () => {
     expect(parseUploadFolder("posts")).toBe("posts");
     expect(parseUploadFolder("avatars")).toBe("avatars");
     expect(parseUploadFolder("covers")).toBe("covers");
+    expect(parseUploadFolder("marketplace")).toBe("marketplace");
     expect(parseUploadFolder(" avatars ")).toBe("avatars");
   });
 

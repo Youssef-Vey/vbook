@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Gamepad2, Home, MessageCircle, Users, UsersRound } from "lucide-react";
+import { Bell, Gamepad2, Home, MessageCircle, Store, Users, UsersRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 import { useNavCounts, type NavCounts } from "@/hooks/use-nav-counts";
@@ -15,6 +15,7 @@ const LINKS = [
   { href: "/groups", labelKey: "common.groups", icon: UsersRound },
   { href: "/messages", labelKey: "common.messages", icon: MessageCircle },
   { href: "/games", labelKey: "common.games", icon: Gamepad2 },
+  { href: "/marketplace", labelKey: "common.marketplace", icon: Store },
   { href: "/notifications", labelKey: "common.notifications", icon: Bell },
 ] as const;
 
@@ -51,7 +52,7 @@ export function AppNav() {
             aria-current={active ? "page" : undefined}
             title={label}
             className={cn(
-              "relative flex h-11 w-14 items-center justify-center rounded-full transition-all duration-200 active:scale-95",
+              "relative flex h-11 w-12 items-center justify-center rounded-full transition-all duration-200 active:scale-95",
               active
                 ? "bg-brand-gradient text-white shadow-glow"
                 : "text-muted-foreground hover:bg-card hover:text-foreground",

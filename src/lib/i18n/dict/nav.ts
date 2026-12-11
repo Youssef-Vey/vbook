@@ -14,6 +14,7 @@ export const en = {
   "nav.noNotifications": "No notifications yet.",
   "nav.createPost": "Create post",
   "nav.quickLinks": "Quick links",
+  "nav.marketplaceShort": "Market",
 } as const;
 
 export const fr: Record<keyof typeof en, string> = {
@@ -30,6 +31,7 @@ export const fr: Record<keyof typeof en, string> = {
   "nav.noNotifications": "Aucune notification pour le moment.",
   "nav.createPost": "Créer un post",
   "nav.quickLinks": "Liens rapides",
+  "nav.marketplaceShort": "Marché",
 };
 
 export const ar: Record<keyof typeof en, string> = {
@@ -46,4 +48,5 @@ export const ar: Record<keyof typeof en, string> = {
   "nav.noNotifications": "لا توجد إشعارات بعد.",
   "nav.createPost": "إنشاء منشور",
   "nav.quickLinks": "روابط سريعة",
+  "nav.marketplaceShort": "المتجر",
 };

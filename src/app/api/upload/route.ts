@@ -5,8 +5,8 @@ import { parseUploadFolder, uploadFile, validateUpload } from "@/lib/storage";
 /**
  * POST /api/upload — upload one image/video file to Supabase Storage
  * (bucket "vbook-media"). Expects multipart/form-data with a `file` field
- * and an optional `folder` field restricted to exactly "posts", "avatars"
- * or "covers" (default "posts"). Returns { url, kind } on success, or
+ * and an optional `folder` field restricted to exactly "posts", "avatars",
+ * "covers" or "marketplace" (default "posts"). Returns { url, kind } on success, or
  * 503 with reason "storage-not-configured" when Supabase keys are missing.
  */
 export async function POST(req: NextRequest) {
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   const folder = parseUploadFolder(form.get("folder"));
   if (folder === null) {
     return NextResponse.json(
-      { error: "Invalid folder. Must be one of: posts, avatars, covers." },
+      { error: "Invalid folder. Must be one of: posts, avatars, covers, marketplace." },
       { status: 400 },
     );
   }

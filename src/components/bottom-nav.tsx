@@ -20,13 +20,21 @@ export async function BottomNav({ currentPath }: { currentPath?: string }) {
   const username = session?.user?.username;
   const links: BottomNavLinkDef[] = [
     { href: "/home", label: t("common.home"), icon: "home" },
-    { href: "/search", label: t("common.search"), icon: "search" },
     { href: "/friends", label: t("common.friends"), icon: "friends" },
     { href: "/groups", label: t("common.groups"), icon: "groups" },
     { href: "/messages", label: t("common.messages"), icon: "messages" },
     // Games takes the Alerts slot on mobile (7 items max at 390px); the
     // header bell already covers notifications with its badge.
     { href: "/games", label: t("common.games"), icon: "games" },
+    // Marketplace takes the Search slot on mobile: 8 items would give
+    // each ~44px at 390px, too tight for the 44px icon pill + label.
+    // Search stays available via the header search pill. The short
+    // label ("Market") fits the slot; "Marketplace" would truncate.
+    {
+      href: "/marketplace",
+      label: t("nav.marketplaceShort"),
+      icon: "marketplace",
+    },
     {
       href: username ? `/profile/${username}` : "/login",
       label: t("common.profile"),
