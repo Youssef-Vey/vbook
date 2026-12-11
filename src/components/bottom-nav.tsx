@@ -22,7 +22,9 @@ export async function BottomNav({ currentPath }: { currentPath?: string }) {
     { href: "/friends", label: "Friends", icon: "friends" },
     { href: "/groups", label: "Groups", icon: "groups" },
     { href: "/messages", label: "Messages", icon: "messages" },
-    { href: "/notifications", label: "Alerts", icon: "notifications" },
+    // Games takes the Alerts slot on mobile (7 items max at 390px); the
+    // header bell already covers notifications with its badge.
+    { href: "/games", label: "Games", icon: "games" },
     {
       href: username ? `/profile/${username}` : "/login",
       label: "Profile",

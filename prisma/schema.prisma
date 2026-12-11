@@ -110,6 +110,19 @@ enum ReportStatus {
   DISMISSED
 }
 
+enum GameType {
+  QUIZ
+  TIC_TAC_TOE
+  CONNECT_FOUR
+  ROCK_PAPER_SCISSORS
+}
+
+enum GameRoomStatus {
+  WAITING
+  PLAYING
+  FINISHED
+}
+
 // ---------------------------------------------------------------------------
 // Auth / users
 // ---------------------------------------------------------------------------
@@ -141,6 +154,9 @@ model User {
    * "Online" when this is within the last 2 minutes (see isOnline in
    * src/lib/presence.ts). Null = never seen online. */
   lastSeenAt    DateTime?
+  /** Game points earned by finishing games (see src/lib/games). Shown on
+   * the profile header and the /games leaderboard. */
+  points        Int           @default(0)
 
   profile       UserProfile?
   accounts      Account[]
@@ -166,6 +182,8 @@ model User {
   blocksReceived Block[]         @relation("BlockBlocked")
   savedPosts    SavedPost[]
   auditLogs     AuditLog[]
+  hostedGameRooms GameRoom[]   @relation("GameRoomHost")
+  gamePlayers   GamePlayer[]
 
   @@index([username])
   @@index([email])
@@ -553,4 +571,50 @@ model AuditLog {
   @@index([createdAt])
   @@index([action])
   @@index([targetType, targetId])
+}
+
+// ---------------------------------------------------------------------------
+// Games (multiplayer rooms, synced by polling — Socket.IO is unavailable
+// on Vercel; see src/lib/games)
+// ---------------------------------------------------------------------------
+
+model GameRoom {
+  id            String         @id @default(cuid())
+  /** Short unguessable join code (6 chars, see src/lib/games/code.ts). */
+  code          String         @unique
+  game          GameType
+  hostId        String
+  host          User           @relation("GameRoomHost", fields: [hostId], references: [id], onDelete: Cascade)
+  status        GameRoomStatus @default(WAITING)
+  /** Server-owned game state (board, quiz questions/answers, picks…).
+   * Never trusted from the client; secret parts (quiz correct answers,
+   * RPS picks) are stripped before sending to clients. */
+  state         Json           @default("{}")
+  /** Once-only guard for awarding User.points when the game finishes. */
+  pointsAwarded Boolean        @default(false)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  players GamePlayer[]
+
+  @@index([hostId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model GamePlayer {
+  id       String   @id @default(cuid())
+  roomId   String
+  room     GameRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /** Join order (0 = host). Determines X/O, first player, quiz order. */
+  seat     Int
+  /** In-game score (quiz points, rounds won…). Distinct from User.points. */
+  score    Int      @default(0)
+  joinedAt DateTime @default(now())
+
+  @@unique([roomId, userId])
+  @@unique([roomId, seat])
+  @@index([userId])
 }

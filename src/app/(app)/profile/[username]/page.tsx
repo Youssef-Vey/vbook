@@ -88,6 +88,7 @@ export default async function ProfilePage({
           className: user.className ?? user.profile?.className ?? null,
           department: user.department ?? user.profile?.department ?? null,
           role: user.role,
+          points: user.points,
           createdAt: user.createdAt,
         }}
         counts={{ posts: postCount, friends: friendsAsUser + friendsAsFriend }}

@@ -14,6 +14,8 @@ export interface ProfileCardUser {
   className: string | null;
   department: string | null;
   role: string;
+  /** Game points (see /games leaderboard). */
+  points?: number;
   createdAt: Date | string;
 }
 
@@ -84,6 +86,9 @@ export function ProfileCard({
             {user.department ? (
               <Badge variant="outline">{user.department}</Badge>
             ) : null}
+            <Badge variant="outline" title="Game points">
+              ⭐ {user.points ?? 0} pts
+            </Badge>
           </div>
           {user.bio ? <p className="mt-3 whitespace-pre-wrap text-sm">{user.bio}</p> : null}
           <p className="mt-3 text-xs text-muted-foreground">

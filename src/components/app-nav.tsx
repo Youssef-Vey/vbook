@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Home, MessageCircle, Users, UsersRound } from "lucide-react";
+import { Bell, Gamepad2, Home, MessageCircle, Users, UsersRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 import { useNavCounts, type NavCounts } from "@/hooks/use-nav-counts";
@@ -13,6 +13,7 @@ const LINKS = [
   { href: "/friends", label: "Friends", icon: Users },
   { href: "/groups", label: "Groups", icon: UsersRound },
   { href: "/messages", label: "Messages", icon: MessageCircle },
+  { href: "/games", label: "Games", icon: Gamepad2 },
   { href: "/notifications", label: "Notifications", icon: Bell },
 ] as const;
 

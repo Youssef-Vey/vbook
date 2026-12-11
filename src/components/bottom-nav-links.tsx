@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bell,
+  Gamepad2,
   Home,
   MessageCircle,
   Search,
@@ -21,6 +22,7 @@ const ICONS = {
   friends: Users,
   groups: UsersRound,
   messages: MessageCircle,
+  games: Gamepad2,
   notifications: Bell,
   profile: User,
 } as const;
@@ -59,7 +61,9 @@ export function BottomNavLinks({
     <ul className="flex items-stretch justify-around">
       {links.map(({ href, label, icon }) => {
         const Icon = ICONS[icon];
-        const active = current === href;
+        const active =
+          current === href ||
+          (href !== "/home" && current.startsWith(`${href}/`));
         return (
           <li key={href} className="flex-1">
             <Link
