@@ -9,15 +9,25 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLocale } from "@/components/locale-provider";
+import type { TranslationKey } from "@/lib/i18n/dictionaries";
 import { QuizGame } from "./quiz-game";
 import { ConnectFourBoard, TicTacToeBoard } from "./board-games";
 import { RpsGame } from "./rps-game";
 import {
   gameCatalogEntry,
   quizLanguageLabel,
+  type GameType,
   type PublicGameRoom,
   type RpsPick,
 } from "@/lib/games/types";
+
+const GAME_NAME_KEYS: Record<GameType, TranslationKey> = {
+  QUIZ: "games.quiz.name",
+  TIC_TAC_TOE: "games.ticTacToe.name",
+  CONNECT_FOUR: "games.connectFour.name",
+  ROCK_PAPER_SCISSORS: "games.rps.name",
+};
 
 const POLL_MS = 1800;
 
@@ -33,7 +43,8 @@ function initials(name: string | null, username: string): string {
 
 async function postJson(
   url: string,
-  body?: unknown
+  body: unknown,
+  fallbackError: string
 ): Promise<{ room?: PublicGameRoom; error?: string }> {
   const res = await fetch(url, {
     method: "POST",
@@ -44,7 +55,7 @@ async function postJson(
     room?: PublicGameRoom;
     error?: string;
   };
-  if (!res.ok) return { error: data.error ?? "Something went wrong." };
+  if (!res.ok) return { error: data.error ?? fallbackError };
   return data;
 }
 
@@ -62,6 +73,7 @@ export function RoomClient({
   inviteCode?: string;
 }) {
   const router = useRouter();
+  const { t } = useLocale();
   const [room, setRoom] = useState<PublicGameRoom | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [needsJoin, setNeedsJoin] = useState(false);
@@ -82,7 +94,7 @@ export function RoomClient({
         error?: string;
       };
       if (!res.ok || !data.room) {
-        setLoadError(data.error ?? "Could not load this room.");
+        setLoadError(data.error ?? t("games.loadError"));
         return;
       }
       setRoom(data.room);
@@ -92,7 +104,7 @@ export function RoomClient({
     } catch {
       // Keep the last good state; the next poll retries.
     }
-  }, [roomId, inviteCode]);
+  }, [roomId, inviteCode, t]);
 
   useEffect(() => {
     void refresh();
@@ -119,18 +131,24 @@ export function RoomClient({
           if (data.room.status === "FINISHED") finishedRef.current = true;
         }
       } catch {
-        setActionError("Something went wrong. Try again.");
+        setActionError(t("common.somethingWrong"));
       } finally {
         setBusy(false);
       }
     },
-    [busy, refresh]
+    [busy, refresh, t]
   );
 
   const move = useCallback(
     (action: unknown) =>
-      act(() => postJson(`/api/games/rooms/${roomId}/move`, action)),
-    [act, roomId]
+      act(() =>
+        postJson(
+          `/api/games/rooms/${roomId}/move`,
+          action,
+          t("common.somethingWrong")
+        )
+      ),
+    [act, roomId, t]
   );
 
   async function copyInvite() {
@@ -141,13 +159,19 @@ export function RoomClient({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setActionError(`Share this code with your friends: ${room.code}`);
+      setActionError(t("games.shareCodeError", { code: room.code }));
     }
   }
 
   async function join() {
     if (!inviteCode) return;
-    await act(() => postJson("/api/games/rooms/join", { code: inviteCode }));
+    await act(() =>
+      postJson(
+        "/api/games/rooms/join",
+        { code: inviteCode },
+        t("common.somethingWrong")
+      )
+    );
   }
 
   async function rematch() {
@@ -155,15 +179,19 @@ export function RoomClient({
     setBusy(true);
     setActionError(null);
     try {
-      const data = await postJson(`/api/games/rooms/${roomId}/rematch`);
+      const data = await postJson(
+        `/api/games/rooms/${roomId}/rematch`,
+        undefined,
+        t("common.somethingWrong")
+      );
       if (data.error || !data.room) {
-        setActionError(data.error ?? "Could not create the rematch.");
+        setActionError(data.error ?? t("games.rematchError"));
         return;
       }
       finishedRef.current = false;
       router.push(`/games/room/${data.room.id}`);
     } catch {
-      setActionError("Could not create the rematch.");
+      setActionError(t("games.rematchError"));
     } finally {
       setBusy(false);
     }
@@ -175,13 +203,13 @@ export function RoomClient({
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Gamepad2 className="h-5 w-5 text-primary" /> You&apos;re invited!
+              <Gamepad2 className="h-5 w-5 text-primary" /> {t("games.invited")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Join this game room with code{" "}
-              <span className="font-mono font-bold text-foreground">
+              {t("games.joinWithCodePrefix")}{" "}
+              <span dir="ltr" className="font-mono font-bold text-foreground">
                 {inviteCode}
               </span>
               .
@@ -192,10 +220,10 @@ export function RoomClient({
               </p>
             )}
             <Button className="w-full" onClick={() => void join()} disabled={busy}>
-              {busy ? "Joining…" : "Join the game"}
+              {busy ? t("games.joining") : t("games.joinGame")}
             </Button>
             <Button asChild variant="outline" className="w-full">
-              <Link href="/games">Back to Games</Link>
+              <Link href="/games">{t("games.backToGames")}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -211,7 +239,7 @@ export function RoomClient({
             <CardContent className="space-y-3 py-10 text-center">
               <p className="text-muted-foreground">{loadError}</p>
               <Button asChild>
-                <Link href="/games">Back to Games</Link>
+                <Link href="/games">{t("games.backToGames")}</Link>
               </Button>
             </CardContent>
           </Card>
@@ -240,20 +268,20 @@ export function RoomClient({
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="flex items-center gap-2 text-2xl font-bold">
           <Gamepad2 className="h-6 w-6 text-primary" />
-          {room.gameName}
+          {t(GAME_NAME_KEYS[room.game])}
         </h1>
         {quizLanguage && (
           <Badge variant="secondary">{quizLanguageLabel(quizLanguage)}</Badge>
         )}
         <Badge
           variant={room.status === "PLAYING" ? "default" : "outline"}
-          className="ml-auto"
+          className="ms-auto"
         >
           {room.status === "WAITING"
-            ? "Waiting"
+            ? t("games.status.waiting")
             : room.status === "PLAYING"
-              ? "Playing"
-              : "Finished"}
+              ? t("games.status.playing")
+              : t("games.status.finished")}
         </Badge>
       </div>
 
@@ -272,9 +300,12 @@ export function RoomClient({
             <div className="space-y-4">
               <div className="text-center">
                 <p className="text-sm text-muted-foreground">
-                  Share this code with your friends
+                  {t("games.shareCodeHeading")}
                 </p>
-                <p className="font-mono text-4xl font-bold tracking-[0.3em]">
+                <p
+                  dir="ltr"
+                  className="font-mono text-4xl font-bold tracking-[0.3em]"
+                >
                   {room.code}
                 </p>
                 <Button
@@ -284,11 +315,11 @@ export function RoomClient({
                   onClick={() => void copyInvite()}
                 >
                   {copied ? (
-                    <Check className="mr-1 h-4 w-4" />
+                    <Check className="me-1 h-4 w-4" />
                   ) : (
-                    <Copy className="mr-1 h-4 w-4" />
+                    <Copy className="me-1 h-4 w-4" />
                   )}
-                  {copied ? "Link copied!" : "Copy invite link"}
+                  {copied ? t("games.linkCopied") : t("games.copyInviteLink")}
                 </Button>
               </div>
 
@@ -309,11 +340,11 @@ export function RoomClient({
                     </Avatar>
                     <span className="min-w-0 flex-1 truncate font-medium">
                       {player.name ?? player.username}
-                      {player.userId === room.me.userId ? " (you)" : ""}
+                      {player.userId === room.me.userId ? t("games.youSuffix") : ""}
                     </span>
                     {player.isHost && (
                       <Badge variant="secondary">
-                        <Crown className="mr-1 h-3 w-3" /> Host
+                        <Crown className="me-1 h-3 w-3" /> {t("games.host")}
                       </Badge>
                     )}
                   </li>
@@ -321,8 +352,17 @@ export function RoomClient({
               </ul>
 
               <p className="text-center text-sm text-muted-foreground">
-                {room.players.length}/{entry.maxPlayers} players ·{" "}
-                {entry.playersLabel}
+                {t("games.playersFraction", {
+                  count: room.players.length,
+                  max: entry.maxPlayers,
+                })}{" "}
+                ·{" "}
+                {entry.minPlayers === entry.maxPlayers
+                  ? t("games.playersVersus")
+                  : t("games.playersRange", {
+                      min: entry.minPlayers,
+                      max: entry.maxPlayers,
+                    })}
               </p>
 
               {room.me.isHost ? (
@@ -331,17 +371,26 @@ export function RoomClient({
                   size="lg"
                   disabled={busy || room.players.length < entry.minPlayers}
                   onClick={() =>
-                    void act(() => postJson(`/api/games/rooms/${roomId}/start`))
+                    void act(() =>
+                      postJson(
+                        `/api/games/rooms/${roomId}/start`,
+                        undefined,
+                        t("common.somethingWrong")
+                      )
+                    )
                   }
                 >
-                  <Play className="mr-1 h-4 w-4" />
+                  <Play className="me-1 h-4 w-4" />
                   {room.players.length < entry.minPlayers
-                    ? `Waiting for players (${room.players.length}/${entry.minPlayers} min)…`
-                    : "Start the game"}
+                    ? t("games.waitingForPlayers", {
+                        count: room.players.length,
+                        min: entry.minPlayers,
+                      })
+                    : t("games.startGame")}
                 </Button>
               ) : (
                 <p className="text-center font-medium">
-                  Waiting for the host to start…
+                  {t("games.waitingForHost")}
                 </p>
               )}
             </div>
@@ -393,14 +442,18 @@ export function RoomClient({
             <div className="space-y-3 border-t pt-4 text-center">
               <p className="text-xl font-bold">
                 {winnerId === room.me.userId
-                  ? "🏆 You win!"
-                  : `🏆 ${winner?.name ?? winner?.username ?? "Someone"} wins!`}
+                  ? t("games.youWin")
+                  : t("games.nameWins", {
+                      name:
+                        winner?.name ??
+                        winner?.username ??
+                        t("games.someone"),
+                    })}
               </p>
               {typeof myPoints === "number" && (
                 <p className="text-sm text-muted-foreground">
-                  You earned{" "}
                   <span className="font-bold text-foreground">
-                    ⭐ +{myPoints} pts
+                    {t("games.pointsEarned", { points: myPoints })}
                   </span>
                 </p>
               )}
@@ -413,7 +466,7 @@ export function RoomClient({
                       router.push(`/games/room/${room.rematchRoomId}`);
                     }}
                   >
-                    <RotateCcw className="mr-1 h-4 w-4" /> Join the rematch
+                    <RotateCcw className="me-1 h-4 w-4" /> {t("games.joinRematch")}
                   </Button>
                 ) : (
                   <Button
@@ -421,12 +474,12 @@ export function RoomClient({
                     onClick={() => void rematch()}
                     disabled={busy}
                   >
-                    <RotateCcw className="mr-1 h-4 w-4" />
-                    {busy ? "Creating…" : "Rematch"}
+                    <RotateCcw className="me-1 h-4 w-4" />
+                    {busy ? t("games.creating") : t("games.rematch")}
                   </Button>
                 )}
                 <Button asChild variant="outline" className="flex-1">
-                  <Link href="/games">Back to Games</Link>
+                  <Link href="/games">{t("games.backToGames")}</Link>
                 </Button>
               </div>
             </div>

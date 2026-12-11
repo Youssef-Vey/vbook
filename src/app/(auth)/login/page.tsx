@@ -11,8 +11,10 @@ import {
   AuthLink,
   FormError,
 } from "@/components/auth-form";
+import { useLocale } from "@/components/locale-provider";
 
 function LoginForm() {
+  const { t } = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get("next") || "/home";
@@ -20,9 +22,7 @@ function LoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(
-    authError ? "Login failed. Please try again." : null,
-  );
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function onSubmit(e: FormEvent) {
@@ -37,66 +37,83 @@ function LoginForm() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        // A PENDING account gets ACCOUNT_PENDING with a clear message
-        // from the server ("waiting for admin approval") — shown as-is.
-        setError(data?.error ?? "Login failed. Please try again.");
+        // Known server error codes map to translated messages (e.g. a
+        // PENDING account waiting for admin approval); anything else
+        // falls back to the raw server message, then a generic one.
+        const byCode: Record<string, string> = {
+          ACCOUNT_PENDING: t("auth.accountPending"),
+          ACCOUNT_SUSPENDED: t("auth.accountSuspended"),
+          ACCOUNT_BANNED: t("auth.accountBanned"),
+          INVALID_CREDENTIALS: t("auth.invalidCredentials"),
+          LOGIN_LOCKED: t("auth.loginLocked"),
+          "login-locked": t("auth.loginLocked"),
+        };
+        setError(
+          (data?.errorCode && byCode[data.errorCode]) ??
+            data?.error ??
+            t("auth.loginFailed"),
+        );
         return;
       }
       router.push(next);
       router.refresh();
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError(t("common.somethingWrong"));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <AuthCard
-      title="Log in to VeeBook"
-      description="Welcome back — connect with your classmates."
-    >
+    <AuthCard title={t("auth.loginTitle")} description={t("auth.loginDescription")}>
       <form onSubmit={onSubmit} className="space-y-4">
-        <FormError message={error} />
+        <FormError
+          message={error ?? (authError ? t("auth.loginFailed") : null)}
+        />
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t("auth.email")}</Label>
           <Input
             id="email"
             type="email"
             autoComplete="email"
             required
+            dir="ltr"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@school.edu"
+            placeholder={t("auth.emailPlaceholder")}
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">{t("auth.password")}</Label>
           <Input
             id="password"
             type="password"
             autoComplete="current-password"
             required
+            dir="ltr"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
         <Button type="submit" className="w-full" disabled={loading}>
-          {loading ? "Logging in…" : "Log in"}
+          {loading ? t("auth.loggingIn") : t("common.logIn")}
         </Button>
       </form>
       <AuthFooter>
-        <AuthLink href="/forgot-password">Forgot your password?</AuthLink>
+        <AuthLink href="/forgot-password">{t("auth.forgotPassword")}</AuthLink>
         <br />
-        Don&apos;t have an account? <AuthLink href="/register">Sign up</AuthLink>
+        {t("auth.noAccount")} <AuthLink href="/register">{t("common.signUp")}</AuthLink>
       </AuthFooter>
     </AuthCard>
   );
 }
 
 export default function LoginPage() {
+  const { t } = useLocale();
   return (
-    <Suspense fallback={<AuthCard title="Log in to VeeBook">Loading…</AuthCard>}>
+    <Suspense
+      fallback={<AuthCard title={t("auth.loginTitle")}>{t("common.loading")}</AuthCard>}
+    >
       <LoginForm />
     </Suspense>
   );

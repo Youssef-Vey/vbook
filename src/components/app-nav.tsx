@@ -7,14 +7,15 @@ import { cn } from "@/lib/utils";
 
 import { useNavCounts, type NavCounts } from "@/hooks/use-nav-counts";
 import { NavBadge } from "@/components/nav-badge";
+import { useLocale } from "@/components/locale-provider";
 
 const LINKS = [
-  { href: "/home", label: "Home", icon: Home },
-  { href: "/friends", label: "Friends", icon: Users },
-  { href: "/groups", label: "Groups", icon: UsersRound },
-  { href: "/messages", label: "Messages", icon: MessageCircle },
-  { href: "/games", label: "Games", icon: Gamepad2 },
-  { href: "/notifications", label: "Notifications", icon: Bell },
+  { href: "/home", labelKey: "common.home", icon: Home },
+  { href: "/friends", labelKey: "common.friends", icon: Users },
+  { href: "/groups", labelKey: "common.groups", icon: UsersRound },
+  { href: "/messages", labelKey: "common.messages", icon: MessageCircle },
+  { href: "/games", labelKey: "common.games", icon: Gamepad2 },
+  { href: "/notifications", labelKey: "common.notifications", icon: Bell },
 ] as const;
 
 /** Badge count for a nav link (0 = no badge). Home and Groups have none. */
@@ -33,11 +34,13 @@ function countFor(href: string, counts: NavCounts): number {
  * page change. Hidden on mobile — BottomNav covers the same links there.
  */
 export function AppNav() {
+  const { t } = useLocale();
   const pathname = usePathname() ?? "";
   const counts = useNavCounts();
   return (
-    <nav aria-label="Main navigation" className="hidden h-14 items-stretch md:flex">
-      {LINKS.map(({ href, label, icon: Icon }) => {
+    <nav aria-label={t("nav.mainNavigation")} className="hidden h-14 items-stretch md:flex">
+      {LINKS.map(({ href, labelKey, icon: Icon }) => {
+        const label = t(labelKey);
         const active =
           pathname === href || (href !== "/home" && pathname.startsWith(href));
         return (

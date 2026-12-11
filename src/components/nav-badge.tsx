@@ -19,7 +19,7 @@ export function NavBadge({ count }: { count: number }) {
   const label = formatBadgeCount(count);
   if (label === null) return null;
   return (
-    <Badge className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px]">
+    <Badge className="absolute -end-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px]">
       {label}
     </Badge>
   );

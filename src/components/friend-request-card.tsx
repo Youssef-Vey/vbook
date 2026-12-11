@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
 import { initials, type FriendRequestItem, type PublicUser } from "@/components/feed-types";
+import { useLocale } from "@/components/locale-provider";
 
 export function FriendRequestCard({
   request,
@@ -18,6 +19,7 @@ export function FriendRequestCard({
   direction: "received" | "sent";
   onResolved?: (id: string) => void;
 }) {
+  const { t } = useLocale();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const other = direction === "received" ? request.sender : request.receiver;
@@ -32,20 +34,20 @@ export function FriendRequestCard({
       });
       if (!res.ok) {
         const data = (await res.json()) as { error?: string };
-        throw new Error(data.error ?? "action failed");
+        throw new Error(data.error ?? t("friends.actionFailed"));
       }
       onResolved?.(request.id);
       toast({
         title:
           action === "ACCEPT"
-            ? `You are now friends with ${other.name ?? other.username}`
+            ? t("friends.nowFriends", { name: other.name ?? other.username })
             : action === "REJECT"
-              ? "Friend request declined"
-              : "Friend request cancelled",
+              ? t("friends.requestDeclined")
+              : t("friends.requestCancelled"),
       });
     } catch (e) {
       toast({
-        title: "Something went wrong",
+        title: t("common.somethingWrong"),
         description: e instanceof Error ? e.message : undefined,
         variant: "destructive",
       });
@@ -66,22 +68,22 @@ export function FriendRequestCard({
             {other.name ?? other.username}
           </Link>
           <p className="truncate text-sm text-muted-foreground">
-            @{other.username}
+            <span dir="ltr">@{other.username}</span>
             {other.className ? ` · ${other.className}` : ""}
           </p>
         </div>
         {direction === "received" ? (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => act("ACCEPT")} disabled={busy}>
-              <Check /> Accept
+              <Check /> {t("friends.accept")}
             </Button>
             <Button size="sm" variant="outline" onClick={() => act("REJECT")} disabled={busy}>
-              <X /> Decline
+              <X /> {t("friends.decline")}
             </Button>
           </div>
         ) : (
           <Button size="sm" variant="outline" onClick={() => act("CANCEL")} disabled={busy}>
-            Cancel request
+            {t("friends.cancelRequest")}
           </Button>
         )}
       </CardContent>
@@ -96,6 +98,7 @@ export function FriendSuggestionCard({
   user: PublicUser;
   onSent?: (id: string) => void;
 }) {
+  const { t } = useLocale();
   const { toast } = useToast();
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -110,13 +113,13 @@ export function FriendSuggestionCard({
       });
       if (!res.ok) {
         const data = (await res.json()) as { error?: string };
-        throw new Error(data.error ?? "request failed");
+        throw new Error(data.error ?? t("friends.requestFailed"));
       }
       setSent(true);
       onSent?.(user.id);
     } catch (e) {
       toast({
-        title: "Could not send the friend request",
+        title: t("friends.couldNotSendRequest"),
         description: e instanceof Error ? e.message : undefined,
         variant: "destructive",
       });
@@ -137,12 +140,12 @@ export function FriendSuggestionCard({
             {user.name ?? user.username}
           </Link>
           <p className="truncate text-sm text-muted-foreground">
-            @{user.username}
+            <span dir="ltr">@{user.username}</span>
             {user.className ? ` · ${user.className}` : ""}
           </p>
         </div>
         <Button size="sm" variant={sent ? "secondary" : "default"} onClick={send} disabled={busy || sent}>
-          <UserPlus /> {sent ? "Request sent" : "Add friend"}
+          <UserPlus /> {sent ? t("friends.requestSent") : t("friends.addFriend")}
         </Button>
       </CardContent>
     </Card>

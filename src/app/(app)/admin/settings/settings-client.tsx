@@ -10,6 +10,7 @@ import {
   Loading,
 } from "@/app/(app)/admin/_components/shared";
 import type { SystemSettings } from "@/lib/validations/admin";
+import { useLocale } from "@/components/locale-provider";
 
 /**
  * System settings — reads GET /api/admin/settings (env-driven defaults).
@@ -61,6 +62,7 @@ function Toggle({
 }
 
 export default function AdminSettingsClient() {
+  const { t } = useLocale();
   const [settings, setSettings] = useState<SystemSettings | null>(null);
   const [persistent, setPersistent] = useState(true);
   const [serverNotice, setServerNotice] = useState("");
@@ -89,10 +91,10 @@ export default function AdminSettingsClient() {
       setPersistent(res.data.persistent);
       setServerNotice(res.data.notice);
     } else {
-      setError(res.error ?? "Could not load settings");
+      setError(res.error ?? t("admin.loadSettingsError"));
     }
     setLoading(false);
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -113,18 +115,14 @@ export default function AdminSettingsClient() {
       body: JSON.stringify(settings),
     });
     if (res.ok) {
-      setSavedNote("Settings saved on the server.");
+      setSavedNote(t("admin.settingsSavedServer"));
       setLocalOverride(false);
       localStorage.removeItem(LOCAL_KEY);
     } else {
       // Expected until the Settings model exists: 501 → local demo override.
       localStorage.setItem(LOCAL_KEY, JSON.stringify(settings));
       setLocalOverride(true);
-      setSavedNote(
-        "Server cannot persist settings yet (no Settings model — see the notice below). " +
-          "Your values were saved in THIS BROWSER ONLY (localStorage) as a demo override. " +
-          "They do not affect other admins or the server."
-      );
+      setSavedNote(t("admin.settingsSavedLocal"));
     }
     setSaving(false);
   }
@@ -136,8 +134,8 @@ export default function AdminSettingsClient() {
     void load();
   }
 
-  if (loading) return <Loading label="Loading settings…" />;
-  if (!settings) return <ErrorBox error={error ?? "Could not load settings"} />;
+  if (loading) return <Loading label={t("admin.loadingSettings")} />;
+  if (!settings) return <ErrorBox error={error ?? t("admin.loadSettingsError")} />;
 
   return (
     <div className="space-y-4">
@@ -148,17 +146,12 @@ export default function AdminSettingsClient() {
           role="alert"
           className="rounded-md border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm"
         >
-          <p className="font-medium">Settings are not persisted yet</p>
+          <p className="font-medium">{t("admin.notPersistedTitle")}</p>
           <p className="mt-1 text-muted-foreground">{serverNotice}</p>
-          <p className="mt-1 text-muted-foreground">
-            To make them persistent, add the SystemSetting model from the README
-            (“System settings” section), run the migration, and update PUT
-            /api/admin/settings to upsert the singleton row. Until then, saving
-            below stores a demo override in this browser only.
-          </p>
+          <p className="mt-1 text-muted-foreground">{t("admin.notPersistedHow")}</p>
           {localOverride && (
             <Button size="sm" variant="outline" className="mt-2" onClick={clearLocalOverride}>
-              Clear local demo override
+              {t("admin.clearLocalOverride")}
             </Button>
           )}
         </div>
@@ -175,11 +168,11 @@ export default function AdminSettingsClient() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">School &amp; registration</CardTitle>
+          <CardTitle className="text-base">{t("admin.schoolRegistration")}</CardTitle>
         </CardHeader>
         <CardContent>
           <label className="mb-1 block text-xs font-medium" htmlFor="school-name">
-            School name
+            {t("admin.schoolName")}
           </label>
           <Input
             id="school-name"
@@ -188,7 +181,7 @@ export default function AdminSettingsClient() {
             onChange={(e) => update({ schoolName: e.target.value })}
           />
           <label className="mb-1 mt-4 block text-xs font-medium" htmlFor="domains">
-            Allowed email domains (comma-separated, e.g. school.edu, student.school.edu)
+            {t("admin.allowedDomains")}
           </label>
           <Input
             id="domains"
@@ -201,33 +194,33 @@ export default function AdminSettingsClient() {
                   .filter(Boolean),
               })
             }
-            placeholder="leave empty to allow any domain"
+            placeholder={t("admin.domainsPlaceholder")}
           />
           <p className="mt-1 text-xs text-muted-foreground">
-            Default comes from the ALLOWED_EMAIL_DOMAINS environment variable.
+            {t("admin.domainsHint")}
           </p>
           <div className="mt-4">
             <Toggle
-              label="Registration open"
-              hint="When off, the registration form rejects new sign-ups."
+              label={t("admin.registrationOpen")}
+              hint={t("admin.registrationOpenHint")}
               checked={settings.registrationOpen}
               onChange={(v) => update({ registrationOpen: v })}
             />
             <Toggle
-              label="Require email verification"
-              hint="New accounts must verify their email before signing in."
+              label={t("admin.requireEmailVerification")}
+              hint={t("admin.requireEmailVerificationHint")}
               checked={settings.requireEmailVerification}
               onChange={(v) => update({ requireEmailVerification: v })}
             />
             <Toggle
-              label="Require admin approval"
-              hint="New accounts start PENDING and need an admin to approve them."
+              label={t("admin.requireAdminApproval")}
+              hint={t("admin.requireAdminApprovalHint")}
               checked={settings.requireAdminApproval}
               onChange={(v) => update({ requireAdminApproval: v })}
             />
             <Toggle
-              label="Allow teacher self-registration"
-              hint="When off, only admins can create teacher accounts."
+              label={t("admin.allowTeacherRegistration")}
+              hint={t("admin.allowTeacherRegistrationHint")}
               checked={settings.allowTeacherRegistration}
               onChange={(v) => update({ allowTeacherRegistration: v })}
             />
@@ -237,12 +230,12 @@ export default function AdminSettingsClient() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Branding</CardTitle>
+          <CardTitle className="text-base">{t("admin.branding")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
             <label className="mb-1 block text-xs font-medium" htmlFor="primary-color">
-              Primary colour (hex, e.g. #4f46e5)
+              {t("admin.primaryColour")}
             </label>
             <Input
               id="primary-color"
@@ -258,7 +251,7 @@ export default function AdminSettingsClient() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium" htmlFor="logo-url">
-              Logo URL
+              {t("admin.logoUrl")}
             </label>
             <Input
               id="logo-url"
@@ -276,12 +269,11 @@ export default function AdminSettingsClient() {
       </Card>
 
       <Button onClick={() => void save()} disabled={saving}>
-        {saving ? "Saving…" : "Save settings"}
+        {saving ? t("admin.saving") : t("admin.saveSettings")}
       </Button>
       {localOverride && (
         <p className="text-xs text-muted-foreground">
-          A local demo override is active in this browser. Other admins and the server
-          do not see these values.
+          {t("admin.localOverrideActive")}
         </p>
       )}
     </div>

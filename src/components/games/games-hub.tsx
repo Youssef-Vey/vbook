@@ -19,6 +19,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/locale-provider";
+import type { TranslationKey } from "@/lib/i18n/dictionaries";
 import {
   GAME_CATALOG,
   QUIZ_LANGUAGES,
@@ -27,6 +29,21 @@ import {
   type QuizLanguage,
 } from "@/lib/games/types";
 import type { LeaderboardEntry, MyRoomSummary } from "@/lib/games/service";
+
+
+const GAME_NAME_KEYS: Record<GameType, TranslationKey> = {
+  QUIZ: "games.quiz.name",
+  TIC_TAC_TOE: "games.ticTacToe.name",
+  CONNECT_FOUR: "games.connectFour.name",
+  ROCK_PAPER_SCISSORS: "games.rps.name",
+};
+
+const GAME_DESCRIPTION_KEYS: Record<GameType, TranslationKey> = {
+  QUIZ: "games.quiz.description",
+  TIC_TAC_TOE: "games.ticTacToe.description",
+  CONNECT_FOUR: "games.connectFour.description",
+  ROCK_PAPER_SCISSORS: "games.rps.description",
+};
 
 const GAME_ICONS: Record<GameType, typeof Brain> = {
   QUIZ: Brain,
@@ -52,7 +69,8 @@ function initials(name: string | null, username: string): string {
  */
 export function GamesHub({ initialCode }: { initialCode?: string }) {
   const router = useRouter();
-  const [language, setLanguage] = useState<QuizLanguage>("ar");
+  const { locale, t } = useLocale();
+  const [language, setLanguage] = useState<QuizLanguage>(locale);
   const [joinCode, setJoinCode] = useState(initialCode ?? "");
   const [creating, setCreating] = useState<GameType | null>(null);
   const [joining, setJoining] = useState(false);
@@ -109,12 +127,12 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
         error?: string;
       };
       if (!res.ok || !data.room) {
-        setError(data.error ?? "Could not create the room. Try again.");
+        setError(data.error ?? t("games.createError"));
         return;
       }
       router.push(`/games/room/${data.room.id}`);
     } catch {
-      setError("Could not create the room. Try again.");
+      setError(t("games.createError"));
     } finally {
       setCreating(null);
     }
@@ -136,12 +154,12 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
         error?: string;
       };
       if (!res.ok || !data.room) {
-        setError(data.error ?? "Could not join that room.");
+        setError(data.error ?? t("games.joinError"));
         return;
       }
       router.push(`/games/room/${data.room.id}`);
     } catch {
-      setError("Could not join that room.");
+      setError(t("games.joinError"));
     } finally {
       setJoining(false);
     }
@@ -152,16 +170,16 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold">
-            <Gamepad2 className="h-7 w-7 text-primary" /> Games
+            <Gamepad2 className="h-7 w-7 text-primary" /> {t("common.games")}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Play with your friends, win points, top the leaderboard.
+            {t("games.subtitle")}
           </p>
         </div>
         {myPoints && (
           <Badge variant="secondary" className="text-sm">
-            ⭐ {myPoints.points} pts
-            {myPoints.rank ? ` · #${myPoints.rank}` : ""}
+            ⭐ {t("common.points", { count: myPoints.points })}
+            {myPoints.rank ? ` ${t("games.myRank", { rank: myPoints.rank })}` : ""}
           </Badge>
         )}
       </div>
@@ -177,7 +195,7 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Join with a code</CardTitle>
+          <CardTitle className="text-base">{t("games.joinWithCode")}</CardTitle>
         </CardHeader>
         <CardContent>
           <form
@@ -190,23 +208,24 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
             <Input
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-              placeholder="Room code, e.g. K7PX2A"
+              placeholder={t("games.roomCodePlaceholder")}
+              dir="ltr"
               maxLength={10}
               autoCapitalize="characters"
               autoCorrect="off"
               className="min-w-0 flex-1 text-center font-mono tracking-[0.3em]"
-              aria-label="Room code"
+              aria-label={t("games.roomCode")}
             />
             <Button type="submit" disabled={joining || !joinCode.trim()}>
-              {joining ? "Joining…" : "Join"}
+              {joining ? t("games.joining") : t("common.join")}
             </Button>
           </form>
         </CardContent>
       </Card>
 
       {rooms !== null && rooms.length > 0 && (
-        <section aria-label="My active rooms" className="space-y-3">
-          <h2 className="text-lg font-semibold">My active rooms</h2>
+        <section aria-label={t("games.myActiveRooms")} className="space-y-3">
+          <h2 className="text-lg font-semibold">{t("games.myActiveRooms")}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {rooms.map((room) => (
               <Link key={room.id} href={`/games/room/${room.id}`}>
@@ -214,24 +233,30 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
                   <CardContent className="flex items-center justify-between gap-3 pt-6">
                     <div className="min-w-0">
                       <p className="truncate font-semibold">
-                        {room.gameName}
+                        {t(GAME_NAME_KEYS[room.game])}
                         {room.language
                           ? ` · ${quizLanguageLabel(room.language)}`
                           : ""}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        Code{" "}
-                        <span className="font-mono font-semibold">
+                        {t("games.code")}{" "}
+                        <span dir="ltr" className="font-mono font-semibold">
                           {room.code}
                         </span>{" "}
-                        · {room.playerCount}/{room.maxPlayers} players
-                        {room.isHost ? " · you host" : ""}
+                        ·{" "}
+                        {t("games.playersFraction", {
+                          count: room.playerCount,
+                          max: room.maxPlayers,
+                        })}
+                        {room.isHost ? ` ${t("games.youHost")}` : ""}
                       </p>
                     </div>
                     <Badge
                       variant={room.status === "PLAYING" ? "default" : "secondary"}
                     >
-                      {room.status === "PLAYING" ? "Playing" : "Waiting"}
+                      {room.status === "PLAYING"
+                        ? t("games.status.playing")
+                        : t("games.status.waiting")}
                     </Badge>
                   </CardContent>
                 </Card>
@@ -241,8 +266,8 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
         </section>
       )}
 
-      <section aria-label="Create a room" className="space-y-3">
-        <h2 className="text-lg font-semibold">Create a room</h2>
+      <section aria-label={t("games.createHeading")} className="space-y-3">
+        <h2 className="text-lg font-semibold">{t("games.createHeading")}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {GAME_CATALOG.map((game) => {
             const Icon = GAME_ICONS[game.type];
@@ -251,22 +276,27 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
                 <CardHeader className="pb-2">
                   <CardTitle className="flex items-center gap-2 text-base">
                     <Icon className="h-5 w-5 text-primary" />
-                    {game.name}
-                    <Badge variant="outline" className="ml-auto">
-                      <Users className="mr-1 h-3 w-3" />
-                      {game.playersLabel}
+                    {t(GAME_NAME_KEYS[game.type])}
+                    <Badge variant="outline" className="ms-auto">
+                      <Users className="me-1 h-3 w-3" />
+                      {game.minPlayers === game.maxPlayers
+                        ? t("games.playersVersus")
+                        : t("games.playersRange", {
+                            min: game.minPlayers,
+                            max: game.maxPlayers,
+                          })}
                     </Badge>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-1 flex-col gap-3">
                   <p className="flex-1 text-sm text-muted-foreground">
-                    {game.description}
+                    {t(GAME_DESCRIPTION_KEYS[game.type])}
                   </p>
                   {game.type === "QUIZ" && (
                     <div
                       className="flex gap-1 rounded-md border p-1"
                       role="radiogroup"
-                      aria-label="Quiz language"
+                      aria-label={t("games.quizLanguage")}
                     >
                       {QUIZ_LANGUAGES.map((lang) => (
                         <button
@@ -292,7 +322,7 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
                     disabled={creating !== null}
                     className="w-full"
                   >
-                    {creating === game.type ? "Creating…" : "Create room"}
+                    {creating === game.type ? t("games.creating") : t("games.createButton")}
                   </Button>
                 </CardContent>
               </Card>
@@ -301,9 +331,9 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
         </div>
       </section>
 
-      <section aria-label="Leaderboard" className="space-y-3">
+      <section aria-label={t("games.leaderboard")} className="space-y-3">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
-          <Trophy className="h-5 w-5 text-primary" /> Leaderboard
+          <Trophy className="h-5 w-5 text-primary" /> {t("games.leaderboard")}
         </h2>
         <Card>
           <CardContent className="pt-6">
@@ -315,7 +345,7 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
               </div>
             ) : leaders.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                No points yet — finish a game to get on the board. 🏆
+                {t("games.leaderboardEmpty")}
               </p>
             ) : (
               <ol className="divide-y">
@@ -347,11 +377,16 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
                         <span className="block truncate font-medium">
                           {entry.name ?? entry.username}
                         </span>
-                        <span className="block truncate text-xs text-muted-foreground">
+                        <span
+                          dir="ltr"
+                          className="block truncate text-start text-xs text-muted-foreground"
+                        >
                           @{entry.username}
                         </span>
                       </span>
-                      <Badge variant="secondary">⭐ {entry.points} pts</Badge>
+                      <Badge variant="secondary">
+                        ⭐ {t("common.points", { count: entry.points })}
+                      </Badge>
                     </Link>
                   </li>
                 ))}

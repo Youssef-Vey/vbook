@@ -9,6 +9,7 @@ import {
   NotificationItem,
   type NotificationItemData,
 } from "@/components/notification-item";
+import { useLocale } from "@/components/locale-provider";
 
 /**
  * Notification bell: unread badge + dropdown with the latest notifications.
@@ -17,6 +18,7 @@ import {
  * REST-only so it works on Vercel/serverless too).
  */
 export function NotificationBell() {
+  const { t } = useLocale();
   const [unreadCount, setUnreadCount] = useState(0);
   const [recent, setRecent] = useState<NotificationItemData[]>([]);
   const [open, setOpen] = useState(false);
@@ -69,20 +71,20 @@ export function NotificationBell() {
         type="button"
         variant="ghost"
         size="icon"
-        aria-label="Notifications"
+        aria-label={t("common.notifications")}
         onClick={() => setOpen((v) => !v)}
       >
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
-          <Badge className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px]">
+          <Badge className="absolute -end-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px]">
             {unreadCount > 99 ? "99+" : unreadCount}
           </Badge>
         )}
       </Button>
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border bg-background shadow-lg">
+        <div className="absolute end-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border bg-background shadow-lg">
           <div className="flex items-center justify-between border-b px-4 py-2">
-            <span className="text-sm font-medium">Notifications</span>
+            <span className="text-sm font-medium">{t("common.notifications")}</span>
             <div className="flex gap-2">
               {unreadCount > 0 && (
                 <button
@@ -90,7 +92,7 @@ export function NotificationBell() {
                   className="text-xs text-primary hover:underline"
                   onClick={() => void markAllRead()}
                 >
-                  Mark all read
+                  {t("nav.markAllRead")}
                 </button>
               )}
               <Link
@@ -98,13 +100,13 @@ export function NotificationBell() {
                 className="text-xs text-primary hover:underline"
                 onClick={() => setOpen(false)}
               >
-                See all
+                {t("common.seeAll")}
               </Link>
             </div>
           </div>
           {recent.length === 0 ? (
             <p className="p-4 text-sm text-muted-foreground">
-              No notifications yet.
+              {t("nav.noNotifications")}
             </p>
           ) : (
             <div className="max-h-96 divide-y overflow-y-auto">

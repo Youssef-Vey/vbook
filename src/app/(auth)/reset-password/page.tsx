@@ -12,17 +12,17 @@ import {
   FormError,
   FormSuccess,
 } from "@/components/auth-form";
+import { useLocale } from "@/components/locale-provider";
 
 function ResetForm() {
+  const { t } = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
   const email = searchParams.get("email") ?? "";
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [error, setError] = useState<string | null>(
-    !token || !email ? "This reset link is incomplete. Request a new one." : null,
-  );
+  const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -42,13 +42,22 @@ function ResetForm() {
         const issues = Array.isArray(data?.issues)
           ? data.issues.map((i: { message: string }) => i.message).join(" ")
           : null;
-        setError(data?.error ?? issues ?? "Could not reset your password.");
+        const byCode: Record<string, string> = {
+          "invalid-token": t("auth.resetInvalid"),
+          expired: t("auth.resetExpired"),
+        };
+        setError(
+          (data?.errorCode && byCode[data.errorCode]) ??
+            data?.error ??
+            issues ??
+            t("auth.resetFailed"),
+        );
         return;
       }
-      setSuccess("Password updated! Redirecting to login…");
+      setSuccess(t("auth.resetSuccess"));
       setTimeout(() => router.push("/login"), 1200);
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError(t("common.somethingWrong"));
     } finally {
       setLoading(false);
     }
@@ -56,30 +65,34 @@ function ResetForm() {
 
   return (
     <AuthCard
-      title="Choose a new password"
-      description="Your new password must be at least 8 characters, with a letter and a number."
+      title={t("auth.resetTitle")}
+      description={t("auth.resetDescription")}
     >
       <form onSubmit={onSubmit} className="space-y-4">
-        <FormError message={error} />
+        <FormError
+          message={error ?? (!token || !email ? t("auth.resetIncomplete") : null)}
+        />
         <FormSuccess message={success} />
         <div className="space-y-2">
-          <Label htmlFor="password">New password</Label>
+          <Label htmlFor="password">{t("auth.newPassword")}</Label>
           <Input
             id="password"
             type="password"
             autoComplete="new-password"
             required
+            dir="ltr"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="confirmPassword">Confirm new password</Label>
+          <Label htmlFor="confirmPassword">{t("auth.confirmNewPassword")}</Label>
           <Input
             id="confirmPassword"
             type="password"
             autoComplete="new-password"
             required
+            dir="ltr"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
           />
@@ -89,20 +102,23 @@ function ResetForm() {
           className="w-full"
           disabled={loading || !token || !email}
         >
-          {loading ? "Resetting…" : "Reset password"}
+          {loading ? t("auth.resetting") : t("auth.resetPassword")}
         </Button>
       </form>
       <AuthFooter>
-        Link expired?{" "}
-        <AuthLink href="/forgot-password">Request a new reset link</AuthLink>
+        {t("auth.linkExpired")}{" "}
+        <AuthLink href="/forgot-password">{t("auth.requestNewLink")}</AuthLink>
       </AuthFooter>
     </AuthCard>
   );
 }
 
 export default function ResetPasswordPage() {
+  const { t } = useLocale();
   return (
-    <Suspense fallback={<AuthCard title="Choose a new password">Loading…</AuthCard>}>
+    <Suspense
+      fallback={<AuthCard title={t("auth.resetTitle")}>{t("common.loading")}</AuthCard>}
+    >
       <ResetForm />
     </Suspense>
   );

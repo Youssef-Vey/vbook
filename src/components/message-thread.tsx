@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { MessageItem } from "@/lib/messaging";
+import { useLocale } from "@/components/locale-provider";
+import { formatTime } from "@/lib/i18n/format";
 
 type MessageThreadProps = {
   messages: MessageItem[];
@@ -21,13 +23,6 @@ type MessageThreadProps = {
   loading?: boolean;
 };
 
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 export function MessageThread({
   messages,
   currentUserId,
@@ -38,6 +33,7 @@ export function MessageThread({
   onReport,
   loading = false,
 }: MessageThreadProps) {
+  const { locale, t } = useLocale();
   const [content, setContent] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [showImageField, setShowImageField] = useState(false);
@@ -62,16 +58,18 @@ export function MessageThread({
     <div className="flex h-full flex-col">
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
         {loading ? (
-          <p className="text-sm text-muted-foreground">Loading messages…</p>
+          <p className="text-sm text-muted-foreground">{t("messages.loadingMessages")}</p>
         ) : messages.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No messages yet — say hello!
+            {t("messages.noMessagesSayHello")}
           </p>
         ) : (
           messages.map((m) => {
             const mine = m.senderId === currentUserId;
             const deleted = m.deletedAt !== null;
             return (
+              // flex-row-reverse puts own bubbles on the inline-end side;
+              // in RTL the row direction flips, so own/other mirror too.
               <div
                 key={m.id}
                 className={cn("flex gap-2", mine && "flex-row-reverse")}
@@ -99,16 +97,20 @@ export function MessageThread({
                 >
                   {deleted ? (
                     <span className="italic opacity-70">
-                      This message was deleted
+                      {t("messages.deletedMessage")}
                     </span>
                   ) : (
                     <>
-                      {m.content ? <p className="break-words">{m.content}</p> : null}
+                      {m.content ? (
+                        <p dir="auto" className="break-words">
+                          {m.content}
+                        </p>
+                      ) : null}
                       {m.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={m.imageUrl}
-                          alt="Shared image"
+                          alt={t("messages.sharedImageAlt")}
                           className="mt-1 max-w-full rounded-md"
                         />
                       ) : null}
@@ -120,14 +122,14 @@ export function MessageThread({
                       mine && "justify-end"
                     )}
                   >
-                    <span>{formatTime(m.createdAt)}</span>
+                    <span>{formatTime(m.createdAt, locale)}</span>
                     {mine && !deleted && (
                       <span>
                         {m.status === "READ"
-                          ? "✓✓ Seen"
+                          ? t("messages.seen")
                           : m.status === "DELIVERED"
-                            ? "✓✓ Delivered"
-                            : "✓ Sent"}
+                            ? t("messages.delivered")
+                            : t("messages.sent")}
                       </span>
                     )}
                   </div>
@@ -144,7 +146,7 @@ export function MessageThread({
                           className="underline opacity-70 hover:opacity-100"
                           onClick={() => onDelete(m.id)}
                         >
-                          Delete
+                          {t("common.delete")}
                         </button>
                       )}
                       {!mine && onReport && (
@@ -153,7 +155,7 @@ export function MessageThread({
                           className="underline opacity-70 hover:opacity-100"
                           onClick={() => onReport(m.id)}
                         >
-                          Report
+                          {t("messages.report")}
                         </button>
                       )}
                     </div>
@@ -165,7 +167,11 @@ export function MessageThread({
         )}
         {typingUserNames.length > 0 && (
           <p className="text-xs italic text-muted-foreground">
-            {typingUserNames.join(", ")} {typingUserNames.length === 1 ? "is" : "are"} typing…
+            {typingUserNames.length === 1
+              ? t("messages.typingOne", { name: typingUserNames[0] })
+              : t("messages.typingOther", {
+                  names: typingUserNames.join(", "),
+                })}
           </p>
         )}
       </div>
@@ -174,14 +180,14 @@ export function MessageThread({
         {showImageField && (
           <Input
             className="mb-2"
-            placeholder="Image URL (upload via the feed storage helper, then paste the link here)"
+            placeholder={t("messages.imageUrlPlaceholder")}
             value={imageUrl}
             onChange={(e) => setImageUrl(e.target.value)}
           />
         )}
         <div className="flex gap-2">
           <Textarea
-            placeholder="Write a message…"
+            placeholder={t("messages.writePlaceholder")}
             value={content}
             rows={1}
             onChange={(e) => setContent(e.target.value)}
@@ -197,12 +203,12 @@ export function MessageThread({
             type="button"
             variant="outline"
             onClick={() => setShowImageField((v) => !v)}
-            title="Attach an image by URL"
+            title={t("messages.attachImage")}
           >
             📷
           </Button>
           <Button type="button" onClick={() => void handleSend()} disabled={sending}>
-            Send
+            {t("common.send")}
           </Button>
         </div>
       </div>

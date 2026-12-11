@@ -4,6 +4,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useLocale } from "@/components/locale-provider";
+import type { TranslationKey } from "@/lib/i18n/dictionaries";
 
 /**
  * /settings/privacy — choose who can see your profile and posts.
@@ -12,25 +14,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
  */
 type Privacy = "PUBLIC" | "FRIENDS" | "PRIVATE";
 
-const OPTIONS: { value: Privacy; title: string; desc: string }[] = [
-  {
-    value: "PUBLIC",
-    title: "Public",
-    desc: "Anyone can see your profile and posts.",
-  },
+const OPTIONS: { value: Privacy; title: TranslationKey; desc: TranslationKey }[] = [
+  { value: "PUBLIC", title: "settings.public", desc: "settings.publicDesc" },
   {
     value: "FRIENDS",
-    title: "Friends only",
-    desc: "Only your friends can see your posts. Others see a limited profile.",
+    title: "settings.friendsOnly",
+    desc: "settings.friendsOnlyDesc",
   },
-  {
-    value: "PRIVATE",
-    title: "Private",
-    desc: "Only you can see your full profile and posts.",
-  },
+  { value: "PRIVATE", title: "settings.private", desc: "settings.privateDesc" },
 ];
 
 export default function PrivacyPage() {
+  const { t } = useLocale();
   const [privacy, setPrivacy] = useState<Privacy>("PUBLIC");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +38,7 @@ export default function PrivacyPage() {
       .then((data: { user?: { privacy?: Privacy } }) => {
         if (data.user?.privacy) setPrivacy(data.user.privacy);
       })
-      .catch(() => setError("Could not load your current setting."))
+      .catch(() => setError(t("settings.loadPrivacyError")))
       .finally(() => setLoading(false));
   }, []);
 
@@ -60,28 +55,27 @@ export default function PrivacyPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data?.error ?? "Could not save your privacy setting.");
+        setError(data?.error ?? t("settings.savePrivacyError"));
         return;
       }
-      setSaved("Privacy setting saved.");
+      setSaved(t("settings.privacySaved"));
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError(t("common.somethingWrong"));
     } finally {
       setSaving(false);
     }
   }
 
-  if (loading) return <p className="text-muted-foreground">Loading…</p>;
+  if (loading) return <p className="text-muted-foreground">{t("common.loading")}</p>;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-2xl font-bold">Privacy</h1>
+      <h1 className="text-2xl font-bold">{t("settings.privacy")}</h1>
       <Card>
         <CardHeader>
-          <CardTitle>Who can see your profile?</CardTitle>
+          <CardTitle>{t("settings.whoCanSee")}</CardTitle>
           <CardDescription>
-            This is stored on your account and honoured on your profile page
-            and in the feed.
+            {t("settings.whoCanSeeDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -96,7 +90,7 @@ export default function PrivacyPage() {
                 {saved}
               </p>
             ) : null}
-            <div className="space-y-3" role="radiogroup" aria-label="Privacy">
+            <div className="space-y-3" role="radiogroup" aria-label={t("settings.privacy")}>
               {OPTIONS.map((opt) => (
                 <label
                   key={opt.value}
@@ -113,17 +107,17 @@ export default function PrivacyPage() {
                     className="mt-1"
                   />
                   <span>
-                    <span className="block text-sm font-medium">{opt.title}</span>
-                    <span className="block text-sm text-muted-foreground">{opt.desc}</span>
+                    <span className="block text-sm font-medium">{t(opt.title)}</span>
+                    <span className="block text-sm text-muted-foreground">{t(opt.desc)}</span>
                   </span>
                 </label>
               ))}
             </div>
             <Label className="sr-only" htmlFor="privacy-save">
-              Save privacy setting
+              {t("settings.savePrivacy")}
             </Label>
             <Button id="privacy-save" type="submit" disabled={saving}>
-              {saving ? "Saving…" : "Save privacy setting"}
+              {saving ? t("settings.saving") : t("settings.savePrivacy")}
             </Button>
           </form>
         </CardContent>

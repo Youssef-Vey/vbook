@@ -10,8 +10,10 @@ import {
   AuthLink,
   FormError,
 } from "@/components/auth-form";
+import { useLocale } from "@/components/locale-provider";
 
 export default function RegisterPage() {
+  const { t } = useLocale();
   const [form, setForm] = useState({
     name: "",
     username: "",
@@ -47,12 +49,21 @@ export default function RegisterPage() {
         const issues = Array.isArray(data?.issues)
           ? data.issues.map((i: { message: string }) => i.message).join(" ")
           : null;
-        setError(data?.error ?? issues ?? "Registration failed. Please try again.");
+        const byCode: Record<string, string> = {
+          "email-exists": t("auth.emailExists"),
+          "username-exists": t("auth.usernameExists"),
+        };
+        setError(
+          (data?.errorCode && byCode[data.errorCode]) ??
+            data?.error ??
+            issues ??
+            t("auth.registrationFailed"),
+        );
         return;
       }
       setRegisteredEmail(data.email ?? form.email);
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError(t("common.somethingWrong"));
     } finally {
       setLoading(false);
     }
@@ -61,16 +72,14 @@ export default function RegisterPage() {
   if (registeredEmail) {
     return (
       <AuthCard
-        title="Account created — waiting for approval"
-        description={`Thanks for signing up with ${registeredEmail}.`}
+        title={t("auth.pendingTitle")}
+        description={t("auth.pendingThanks", { email: registeredEmail })}
       >
         <p className="text-sm text-muted-foreground">
-          Your account is pending: an admin needs to approve it before you
-          can log in. Please check back later — you&apos;ll be able to sign
-          in as soon as an admin approves your account.
+          {t("auth.pendingBody")}
         </p>
         <AuthFooter>
-          <AuthLink href="/login">Back to log in</AuthLink>
+          <AuthLink href="/login">{t("auth.backToLogin")}</AuthLink>
         </AuthFooter>
       </AuthCard>
     );
@@ -78,99 +87,103 @@ export default function RegisterPage() {
 
   return (
     <AuthCard
-      title="Create your VeeBook account"
-      description="Join your school community — it takes a minute."
+      title={t("auth.registerTitle")}
+      description={t("auth.registerDescription")}
     >
       <form onSubmit={onSubmit} className="space-y-4">
         <FormError message={error} />
         <div className="space-y-2">
-          <Label htmlFor="name">Full name</Label>
+          <Label htmlFor="name">{t("auth.fullName")}</Label>
           <Input
             id="name"
             autoComplete="name"
             required
             value={form.name}
             onChange={(e) => set("name", e.target.value)}
-            placeholder="Jane Doe"
+            placeholder={t("auth.fullNamePlaceholder")}
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="username">Username</Label>
+          <Label htmlFor="username">{t("auth.username")}</Label>
           <Input
             id="username"
             autoComplete="username"
             required
+            dir="ltr"
             value={form.username}
             onChange={(e) => set("username", e.target.value)}
-            placeholder="e.g. janedoe"
+            placeholder={t("auth.usernamePlaceholder")}
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t("auth.email")}</Label>
           <Input
             id="email"
             type="email"
             autoComplete="email"
             required
+            dir="ltr"
             value={form.email}
             onChange={(e) => set("email", e.target.value)}
-            placeholder="you@school.edu"
+            placeholder={t("auth.emailPlaceholder")}
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t("auth.password")}</Label>
             <Input
               id="password"
               type="password"
               autoComplete="new-password"
               required
+              dir="ltr"
               value={form.password}
               onChange={(e) => set("password", e.target.value)}
-              placeholder="Min. 8 characters"
+              placeholder={t("auth.passwordPlaceholder")}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirm password</Label>
+            <Label htmlFor="confirmPassword">{t("auth.confirmPassword")}</Label>
             <Input
               id="confirmPassword"
               type="password"
               autoComplete="new-password"
               required
+              dir="ltr"
               value={form.confirmPassword}
               onChange={(e) => set("confirmPassword", e.target.value)}
             />
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="role">I am a…</Label>
+          <Label htmlFor="role">{t("auth.iAmA")}</Label>
           <select
             id="role"
             value={form.role}
             onChange={(e) => set("role", e.target.value)}
             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <option value="STUDENT">Student</option>
-            <option value="TEACHER">Teacher</option>
-            <option value="STAFF">Staff</option>
+            <option value="STUDENT">{t("auth.roleStudent")}</option>
+            <option value="TEACHER">{t("auth.roleTeacher")}</option>
+            <option value="STAFF">{t("auth.roleStaff")}</option>
           </select>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="department">Branch</Label>
+          <Label htmlFor="department">{t("auth.branch")}</Label>
           <Input
             id="department"
             required
             value={form.department}
             onChange={(e) => set("department", e.target.value)}
-            placeholder="e.g. Science"
+            placeholder={t("auth.branchPlaceholder")}
           />
         </div>
         <Button type="submit" className="w-full" disabled={loading}>
-          {loading ? "Creating account…" : "Create account"}
+          {loading ? t("auth.creatingAccount") : t("auth.createAccount")}
         </Button>
       </form>
       <AuthFooter>
-        Already have an account? <AuthLink href="/login">Log in</AuthLink>
+        {t("auth.alreadyHaveAccount")} <AuthLink href="/login">{t("common.logIn")}</AuthLink>
       </AuthFooter>
     </AuthCard>
   );

@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useLocale } from "@/components/locale-provider";
+import { LanguagePicker } from "@/components/language-picker";
 
 /**
  * /settings — edit profile (name, bio, branch, school ID,
@@ -35,8 +37,6 @@ interface MeResponse {
   };
 }
 
-const STORAGE_NOT_CONFIGURED_MSG =
-  "Photo upload needs Supabase storage connected — ask the admin to connect it. You can still paste an image URL below instead.";
 
 function PhotoField({
   kind,
@@ -51,6 +51,7 @@ function PhotoField({
   onUploaded: (url: string) => void;
   onUrlChange: (url: string) => void;
 }) {
+  const { t } = useLocale();
   const fileRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -91,9 +92,9 @@ function PhotoField({
       };
       if (!res.ok || !data.url) {
         if (res.status === 503 || data.error === "storage-not-configured") {
-          setUploadError(STORAGE_NOT_CONFIGURED_MSG);
+          setUploadError(t("settings.storageNotConfigured"));
         } else {
-          setUploadError(data.error ?? "Upload failed. Please try again.");
+          setUploadError(data.error ?? t("settings.uploadFailed"));
         }
         return;
       }
@@ -105,7 +106,7 @@ function PhotoField({
         return null;
       });
     } catch {
-      setUploadError("Upload failed. Please try again.");
+      setUploadError(t("settings.uploadFailed"));
     } finally {
       setUploading(false);
     }
@@ -119,7 +120,7 @@ function PhotoField({
       {kind === "avatar" ? (
         <div className="flex items-center gap-4">
           <Avatar className="h-20 w-20">
-            <AvatarImage src={shownUrl || undefined} alt="Profile picture preview" />
+            <AvatarImage src={shownUrl || undefined} alt={t("settings.profilePicturePreview")} />
             <AvatarFallback>
               <Camera className="h-6 w-6" />
             </AvatarFallback>
@@ -132,11 +133,11 @@ function PhotoField({
               onClick={() => fileRef.current?.click()}
               disabled={uploading}
             >
-              <ImagePlus /> Choose photo
+              <ImagePlus /> {t("settings.choosePhoto")}
             </Button>
             {file ? (
               <Button type="button" size="sm" onClick={() => void upload()} disabled={uploading}>
-                <Upload /> {uploading ? "Uploading…" : "Upload photo"}
+                <Upload /> {uploading ? t("settings.uploading") : t("settings.uploadPhoto")}
               </Button>
             ) : null}
           </div>
@@ -146,10 +147,10 @@ function PhotoField({
           <div className="relative h-32 overflow-hidden rounded-xl bg-muted">
             {shownUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={shownUrl} alt="Cover preview" className="h-full w-full object-cover" />
+              <img src={shownUrl} alt={t("settings.coverPreview")} className="h-full w-full object-cover" />
             ) : (
               <div className="flex h-full w-full items-center justify-center bg-gradient-to-r from-primary/40 via-muted to-primary/30 text-sm text-muted-foreground">
-                No cover photo yet
+                {t("settings.noCoverPhoto")}
               </div>
             )}
           </div>
@@ -161,11 +162,11 @@ function PhotoField({
               onClick={() => fileRef.current?.click()}
               disabled={uploading}
             >
-              <ImagePlus /> Choose cover photo
+              <ImagePlus /> {t("settings.chooseCoverPhoto")}
             </Button>
             {file ? (
               <Button type="button" size="sm" onClick={() => void upload()} disabled={uploading}>
-                <Upload /> {uploading ? "Uploading…" : "Upload cover"}
+                <Upload /> {uploading ? t("settings.uploading") : t("settings.uploadCover")}
               </Button>
             ) : null}
           </div>
@@ -183,7 +184,7 @@ function PhotoField({
       />
       {file ? (
         <p className="text-xs text-muted-foreground">
-          Selected: {file.name} — click Upload to send it.
+          {t("settings.selectedFile", { name: file.name })}
         </p>
       ) : null}
       {uploadError ? (
@@ -193,12 +194,12 @@ function PhotoField({
       ) : null}
       {uploaded ? (
         <p role="status" className="rounded-md border border-green-600/50 bg-green-600/10 px-3 py-2 text-sm text-green-700 dark:text-green-400">
-          Photo uploaded and saved to your profile.
+          {t("settings.photoUploaded")}
         </p>
       ) : null}
       <div className="space-y-1">
         <Label htmlFor={`${kind}Url`} className="text-xs text-muted-foreground">
-          Or paste an image URL
+          {t("settings.pasteImageUrl")}
         </Label>
         <Input
           id={`${kind}Url`}
@@ -213,6 +214,7 @@ function PhotoField({
 }
 
 export default function SettingsPage() {
+  const { t } = useLocale();
   const [me, setMe] = useState<MeResponse["user"] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -252,7 +254,7 @@ export default function SettingsPage() {
           coverUrl: data.user.coverUrl ?? "",
         });
       })
-      .catch(() => setError("Could not load your profile. Please reload."))
+      .catch(() => setError(t("settings.loadProfileError")))
       .finally(() => setLoading(false));
   }, []);
 
@@ -276,13 +278,13 @@ export default function SettingsPage() {
         const issues = Array.isArray(data?.issues)
           ? data.issues.map((i: { message: string }) => i.message).join(" ")
           : null;
-        setError(data?.error ?? issues ?? "Could not save your profile.");
+        setError(data?.error ?? issues ?? t("settings.saveProfileError"));
         return;
       }
-      setSaved("Profile saved.");
+      setSaved(t("settings.profileSaved"));
       window.dispatchEvent(new Event("veebook:profile-updated"));
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError(t("common.somethingWrong"));
     } finally {
       setSaving(false);
     }
@@ -303,13 +305,13 @@ export default function SettingsPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data?.error ?? "Photo uploaded, but it could not be saved to your profile. Try saving again.");
+        setError(data?.error ?? t("settings.photoSaveError"));
         return;
       }
-      setSaved("Profile saved.");
+      setSaved(t("settings.profileSaved"));
       window.dispatchEvent(new Event("veebook:profile-updated"));
     } catch {
-      setError("Photo uploaded, but it could not be saved to your profile. Try saving again.");
+      setError(t("settings.photoSaveError"));
     } finally {
       setSaving(false);
     }
@@ -331,30 +333,40 @@ export default function SettingsPage() {
         const issues = Array.isArray(data?.issues)
           ? data.issues.map((i: { message: string }) => i.message).join(" ")
           : null;
-        setPwError(data?.error ?? issues ?? "Could not change your password.");
+        setPwError(data?.error ?? issues ?? t("settings.changePasswordError"));
         return;
       }
-      setPwSaved("Password changed.");
+      setPwSaved(t("settings.passwordChanged"));
       setPw({ currentPassword: "", newPassword: "", confirmPassword: "" });
     } catch {
-      setPwError("Something went wrong. Please try again.");
+      setPwError(t("common.somethingWrong"));
     } finally {
       setPwSaving(false);
     }
   }
 
   if (loading) {
-    return <p className="text-muted-foreground">Loading your settings…</p>;
+    return <p className="text-muted-foreground">{t("settings.loading")}</p>;
   }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-2xl font-bold">Settings</h1>
+      <h1 className="text-2xl font-bold">{t("common.settings")}</h1>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("common.language")}</CardTitle>
+          <CardDescription>{t("settings.languageDesc")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <LanguagePicker showLabel />
+        </CardContent>
+      </Card>
 
       <Card className="overflow-hidden">
         <CardHeader>
-          <CardTitle>Profile</CardTitle>
-          <CardDescription>
+          <CardTitle>{t("settings.profile")}</CardTitle>
+          <CardDescription dir="ltr" className="text-start">
             @{me?.username} · {me?.email}
           </CardDescription>
         </CardHeader>
@@ -364,21 +376,21 @@ export default function SettingsPage() {
             <div className="relative h-36 overflow-hidden rounded-xl bg-muted sm:h-44">
               {form.coverUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={form.coverUrl} alt="Cover preview" className="h-full w-full object-cover" />
+                <img src={form.coverUrl} alt={t("settings.coverPreview")} className="h-full w-full object-cover" />
               ) : (
                 <div className="h-full w-full bg-gradient-to-r from-primary/40 via-muted to-primary/30" />
               )}
             </div>
-            <div className="-mt-10 ml-4 flex items-end gap-3">
+            <div className="-mt-10 ms-4 flex items-end gap-3">
               <Avatar className="h-20 w-20 border-4 border-card">
-                <AvatarImage src={form.avatarUrl || undefined} alt="Profile picture preview" />
+                <AvatarImage src={form.avatarUrl || undefined} alt={t("settings.profilePicturePreview")} />
                 <AvatarFallback className="text-xl">
                   {(form.name || me?.username || "?").slice(0, 2).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
               <div className="pb-1">
                 <p className="text-lg font-bold leading-tight">{form.name || me?.username}</p>
-                <p className="text-sm text-muted-foreground">@{me?.username}</p>
+                <p className="text-sm text-muted-foreground" dir="ltr">@{me?.username}</p>
               </div>
             </div>
           </div>
@@ -395,48 +407,48 @@ export default function SettingsPage() {
               </p>
             ) : null}
             <div className="space-y-2">
-              <Label htmlFor="name">Name</Label>
+              <Label htmlFor="name">{t("settings.name")}</Label>
               <Input id="name" value={form.name} onChange={(e) => set("name", e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="bio">Bio</Label>
+              <Label htmlFor="bio">{t("settings.bio")}</Label>
               <Textarea
                 id="bio"
                 value={form.bio}
                 maxLength={500}
                 onChange={(e) => set("bio", e.target.value)}
-                placeholder="Tell your classmates a little about yourself…"
+                placeholder={t("settings.bioPlaceholder")}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="department">Branch</Label>
+              <Label htmlFor="department">{t("settings.branch")}</Label>
               <Input
                 id="department"
                 value={form.department}
                 onChange={(e) => set("department", e.target.value)}
-                placeholder="e.g. Science"
+                placeholder={t("settings.branchPlaceholder")}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="schoolId">School ID</Label>
+              <Label htmlFor="schoolId">{t("settings.schoolId")}</Label>
               <Input id="schoolId" value={form.schoolId} onChange={(e) => set("schoolId", e.target.value)} />
             </div>
             <PhotoField
               kind="avatar"
-              label="Profile picture"
+              label={t("settings.profilePicture")}
               currentUrl={form.avatarUrl}
               onUploaded={(url) => void savePhotoUrl("avatarUrl", url)}
               onUrlChange={(url) => set("avatarUrl", url)}
             />
             <PhotoField
               kind="cover"
-              label="Cover photo"
+              label={t("settings.coverPhoto")}
               currentUrl={form.coverUrl}
               onUploaded={(url) => void savePhotoUrl("coverUrl", url)}
               onUrlChange={(url) => set("coverUrl", url)}
             />
             <Button type="submit" disabled={saving} className="rounded-full">
-              {saving ? "Saving…" : "Save profile"}
+              {saving ? t("settings.saving") : t("settings.saveProfile")}
             </Button>
           </form>
         </CardContent>
@@ -444,8 +456,8 @@ export default function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Change password</CardTitle>
-          <CardDescription>Min. 8 characters, with a letter and a number.</CardDescription>
+          <CardTitle>{t("settings.changePassword")}</CardTitle>
+          <CardDescription>{t("settings.passwordHint")}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={changePassword} className="space-y-4">
@@ -460,7 +472,7 @@ export default function SettingsPage() {
               </p>
             ) : null}
             <div className="space-y-2">
-              <Label htmlFor="currentPassword">Current password</Label>
+              <Label htmlFor="currentPassword">{t("settings.currentPassword")}</Label>
               <Input
                 id="currentPassword"
                 type="password"
@@ -470,7 +482,7 @@ export default function SettingsPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="newPassword">New password</Label>
+              <Label htmlFor="newPassword">{t("settings.newPassword")}</Label>
               <Input
                 id="newPassword"
                 type="password"
@@ -480,7 +492,7 @@ export default function SettingsPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm new password</Label>
+              <Label htmlFor="confirmPassword">{t("settings.confirmNewPassword")}</Label>
               <Input
                 id="confirmPassword"
                 type="password"
@@ -490,7 +502,7 @@ export default function SettingsPage() {
               />
             </div>
             <Button type="submit" disabled={pwSaving} className="rounded-full">
-              {pwSaving ? "Changing…" : "Change password"}
+              {pwSaving ? t("settings.changing") : t("settings.changePassword")}
             </Button>
           </form>
         </CardContent>
@@ -498,15 +510,23 @@ export default function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Privacy</CardTitle>
-          <CardDescription>Who can see your profile and posts.</CardDescription>
+          <CardTitle>{t("settings.privacy")}</CardTitle>
+          <CardDescription>{t("settings.privacyDesc")}</CardDescription>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            Current setting: <strong>{me?.privacy ?? "PUBLIC"}</strong>
+            {t("settings.currentSetting", {
+              value: t(
+                me?.privacy === "FRIENDS"
+                  ? "settings.friendsOnly"
+                  : me?.privacy === "PRIVATE"
+                    ? "settings.private"
+                    : "settings.public"
+              ),
+            })}
           </p>
           <Button asChild variant="outline" className="mt-3 rounded-full">
-            <Link href="/settings/privacy">Manage privacy</Link>
+            <Link href="/settings/privacy">{t("settings.managePrivacy")}</Link>
           </Button>
         </CardContent>
       </Card>

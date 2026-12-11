@@ -4,6 +4,9 @@ import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/locale-provider";
+import { formatDateTime } from "@/lib/i18n/format";
+import type { TranslationKey } from "@/lib/i18n/dictionaries";
 
 export type NotificationItemData = {
   id: string;
@@ -27,16 +30,25 @@ type NotificationItemProps = {
   onDelete?: (id: string) => void;
 };
 
-const TYPE_LABELS: Record<string, string> = {
-  FRIEND_REQUEST: "Friend request",
-  FRIEND_ACCEPTED: "Friend accepted",
-  LIKE: "Like",
-  COMMENT: "Comment",
-  REPLY: "Reply",
-  MESSAGE: "Message",
-  MENTION: "Mention",
-  GROUP_INVITE: "Group invite",
-  REPORT: "Report",
+const TYPE_LABEL_KEYS: Record<string, TranslationKey> = {
+  FRIEND_REQUEST: "notifications.typeFriendRequest",
+  FRIEND_ACCEPTED: "notifications.typeFriendAccepted",
+  LIKE: "notifications.typeLike",
+  COMMENT: "notifications.typeComment",
+  REPLY: "notifications.typeReply",
+  MESSAGE: "notifications.typeMessage",
+  MENTION: "notifications.typeMention",
+  GROUP_INVITE: "notifications.typeGroupInvite",
+  REPORT: "notifications.typeReport",
+};
+
+const REACTION_KEYS: Record<string, TranslationKey> = {
+  like: "notifications.reactedLike",
+  love: "notifications.reactedLove",
+  haha: "notifications.reactedHaha",
+  wow: "notifications.reactedWow",
+  sad: "notifications.reactedSad",
+  angry: "notifications.reactedAngry",
 };
 
 export function NotificationItem({
@@ -44,6 +56,7 @@ export function NotificationItem({
   onMarkRead,
   onDelete,
 }: NotificationItemProps) {
+  const { locale, t } = useLocale();
   const actor = notification.actor;
   const actorHref = actor ? `/profile/${actor.username}` : null;
   // Where "View" goes. MESSAGE notifications carry a message id (not a
@@ -59,11 +72,40 @@ export function NotificationItem({
         : notification.type === "GROUP_INVITE"
           ? "/groups"
           : actorHref;
-  // MESSAGE bodies already contain the sender's name
-  // ("Diana sent you a message"); every other type is a bare fragment
-  // ("sent you a friend request") that needs the actor's name in front.
+  // Stored messages are English templates written by the API routes
+  // ("sent you a friend request", "reacted like to your post",
+  // "Diana sent you a message", …). Match them and render the
+  // translated fragment after the actor's name; anything unmatched
+  // falls back to the stored text as-is.
+  const stored = notification.message.trim();
+  const reactionMatch =
+    /^reacted (like|love|haha|wow|sad|angry) to your post$/.exec(stored);
+  const sentMatch = /^(.+) sent you a message$/.exec(stored);
+  let fragment: string | null = null;
+  let fullMessage: string | null = null;
+  if (stored === "sent you a friend request") {
+    fragment = t("notifications.sentFriendRequest");
+  } else if (stored === "accepted your friend request") {
+    fragment = t("notifications.acceptedFriendRequest");
+  } else if (stored.startsWith("commented on your post")) {
+    fragment = t("notifications.commentedOnPost");
+  } else if (stored.startsWith("replied to your comment")) {
+    fragment = t("notifications.repliedToComment");
+  } else if (reactionMatch) {
+    fragment = t(REACTION_KEYS[reactionMatch[1]]);
+  } else if (sentMatch) {
+    if (actor) {
+      fragment = t("notifications.sentMessage");
+    } else {
+      fullMessage = t("notifications.sentMessageFrom", {
+        name: sentMatch[1],
+      });
+    }
+  }
+  // MESSAGE bodies already contain the sender's name, so an unmatched
+  // one must not get the actor's name prepended a second time.
   const showActorName =
-    notification.type !== "MESSAGE" && actor !== null;
+    actor !== null && (fragment !== null || notification.type !== "MESSAGE");
 
   return (
     <div
@@ -73,7 +115,9 @@ export function NotificationItem({
       )}
     >
       {actorHref ? (
-        <Link href={actorHref} className="shrink-0" aria-label={`${actor?.name ?? actor?.username ?? "User"}'s profile`}>
+        <Link href={actorHref} className="shrink-0" aria-label={t("notifications.profileOf", {
+            name: actor?.name ?? actor?.username ?? t("notifications.user"),
+          })}>
           <Avatar className="h-9 w-9">
             <AvatarImage
               src={actor?.avatarUrl ?? undefined}
@@ -93,12 +137,14 @@ export function NotificationItem({
         </Avatar>
       )}
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-secondary-foreground">
-            {TYPE_LABELS[notification.type] ?? notification.type}
+            {TYPE_LABEL_KEYS[notification.type]
+              ? t(TYPE_LABEL_KEYS[notification.type])
+              : notification.type}
           </span>
           <span className="text-xs text-muted-foreground">
-            {new Date(notification.createdAt).toLocaleString()}
+            {formatDateTime(notification.createdAt, locale)}
           </span>
         </div>
         <p className="mt-1 text-sm">
@@ -109,12 +155,12 @@ export function NotificationItem({
               </Link>{" "}
             </>
           ) : null}
-          {notification.message}
+          {fragment ?? fullMessage ?? notification.message}
         </p>
-        <div className="mt-2 flex gap-2">
+        <div className="mt-2 flex flex-wrap gap-2">
           {viewHref && (
             <Button type="button" variant="outline" size="sm" asChild>
-              <Link href={viewHref}>View</Link>
+              <Link href={viewHref}>{t("notifications.view")}</Link>
             </Button>
           )}
           {!notification.isRead && onMarkRead && (
@@ -124,7 +170,7 @@ export function NotificationItem({
               size="sm"
               onClick={() => onMarkRead(notification.id)}
             >
-              Mark read
+              {t("notifications.markRead")}
             </Button>
           )}
           {onDelete && (
@@ -134,7 +180,7 @@ export function NotificationItem({
               size="sm"
               onClick={() => onDelete(notification.id)}
             >
-              Delete
+              {t("common.delete")}
             </Button>
           )}
         </div>

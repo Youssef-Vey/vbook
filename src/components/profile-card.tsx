@@ -4,6 +4,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { getTranslator } from "@/lib/i18n/server";
+import { formatDate } from "@/lib/i18n/format";
 
 export interface ProfileCardUser {
   name: string | null;
@@ -32,7 +34,7 @@ function initials(name: string | null, username: string): string {
 /** Profile header: cover, avatar, bio, branch, counts.
  * `actions` renders next to "Edit profile" — e.g. the friend/message
  * buttons (ProfileActions) on someone else's profile. */
-export function ProfileCard({
+export async function ProfileCard({
   user,
   counts,
   isOwn,
@@ -43,10 +45,14 @@ export function ProfileCard({
   isOwn: boolean;
   actions?: ReactNode;
 }) {
-  const joined =
-    user.createdAt instanceof Date
-      ? user.createdAt
-      : new Date(user.createdAt);
+  const { locale, t } = await getTranslator();
+  const roleLabels: Record<string, string> = {
+    SUPER_ADMIN: t("profile.roleSuperAdmin"),
+    ADMIN: t("profile.roleAdmin"),
+    TEACHER: t("profile.roleTeacher"),
+    STUDENT: t("profile.roleStudent"),
+    STAFF: t("profile.roleStaff"),
+  };
   return (
     <Card className="overflow-hidden">
       <div className="relative h-44 bg-muted sm:h-56">
@@ -54,7 +60,7 @@ export function ProfileCard({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={user.coverUrl}
-            alt={`${user.username} cover`}
+            alt={t("profile.coverAlt", { username: user.username })}
             className="h-full w-full object-cover"
           />
         ) : (
@@ -73,40 +79,35 @@ export function ProfileCard({
             {actions}
             {isOwn ? (
               <Button asChild variant="outline" size="sm" className="rounded-full">
-                <Link href="/settings">Edit profile</Link>
+                <Link href="/settings">{t("profile.editProfile")}</Link>
               </Button>
             ) : null}
           </div>
         </div>
         <div className="mt-3">
           <h1 className="text-2xl font-bold sm:text-3xl">{user.name ?? user.username}</h1>
-          <p className="text-sm text-muted-foreground">@{user.username}</p>
+          <p className="text-sm text-muted-foreground"><span dir="ltr">@{user.username}</span></p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <Badge variant="secondary">{user.role}</Badge>
+            <Badge variant="secondary">{roleLabels[user.role] ?? user.role}</Badge>
             {user.department ? (
               <Badge variant="outline">{user.department}</Badge>
             ) : null}
-            <Badge variant="outline" title="Game points">
-              ⭐ {user.points ?? 0} pts
+            <Badge variant="outline" title={t("profile.gamePoints")}>
+              ⭐ {t("common.points", { count: user.points ?? 0 })}
             </Badge>
           </div>
           {user.bio ? <p className="mt-3 whitespace-pre-wrap text-sm">{user.bio}</p> : null}
           <p className="mt-3 text-xs text-muted-foreground">
-            Joined{" "}
-            {joined.toLocaleDateString(undefined, {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
+            {t("profile.joined", { date: formatDate(user.createdAt, locale) })}
           </p>
           <div className="mt-3 flex gap-6 text-sm">
             <span>
               <strong>{counts.friends}</strong>{" "}
-              <span className="text-muted-foreground">friends</span>
+              <span className="text-muted-foreground">{t(counts.friends === 1 ? "profile.friendOne" : "profile.friendOther")}</span>
             </span>
             <span>
               <strong>{counts.posts}</strong>{" "}
-              <span className="text-muted-foreground">posts</span>
+              <span className="text-muted-foreground">{t(counts.posts === 1 ? "profile.postOne" : "profile.postOther")}</span>
             </span>
           </div>
         </div>

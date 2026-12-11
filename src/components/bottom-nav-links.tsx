@@ -78,7 +78,7 @@ export function BottomNavLinks({
                 <Icon className="h-5 w-5" />
                 <NavBadge count={countFor(href, counts)} />
               </span>
-              {label}
+              <span className="max-w-full truncate">{label}</span>
             </Link>
           </li>
         );

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
 import type { GroupSummary } from "@/components/feed-types";
+import { useLocale } from "@/components/locale-provider";
 
 export function GroupCard({
   group,
@@ -16,6 +17,7 @@ export function GroupCard({
   group: GroupSummary;
   onChanged?: (group: GroupSummary) => void;
 }) {
+  const { t } = useLocale();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const [joined, setJoined] = useState(group.myRole !== null);
@@ -25,7 +27,7 @@ export function GroupCard({
     try {
       const res = await fetch(`/api/groups/${group.id}/join`, { method: "POST" });
       const data = (await res.json()) as { joined?: boolean; error?: string };
-      if (!res.ok) throw new Error(data.error ?? "join failed");
+      if (!res.ok) throw new Error(data.error ?? t("groups.joinFailed"));
       setJoined(Boolean(data.joined));
       onChanged?.({
         ...group,
@@ -34,7 +36,7 @@ export function GroupCard({
       });
     } catch (e) {
       toast({
-        title: "Could not update membership",
+        title: t("groups.couldNotUpdateMembership"),
         description: e instanceof Error ? e.message : undefined,
         variant: "destructive",
       });
@@ -53,11 +55,11 @@ export function GroupCard({
             </Link>
           </CardTitle>
           {group.privacy === "PRIVATE" ? (
-            <Badge variant="secondary" className="shrink-0"><Lock className="mr-1 size-3" /> Private</Badge>
+            <Badge variant="secondary" className="shrink-0"><Lock className="me-1 size-3" /> {t("groups.private")}</Badge>
           ) : (
-            <Badge variant="outline" className="shrink-0">Public</Badge>
+            <Badge variant="outline" className="shrink-0">{t("groups.public")}</Badge>
           )}
-          {group.myRole === "ADMIN" && <Badge className="shrink-0">Admin</Badge>}
+          {group.myRole === "ADMIN" && <Badge className="shrink-0">{t("groups.admin")}</Badge>}
         </div>
         {group.description && (
           <p className="line-clamp-2 text-sm text-muted-foreground">{group.description}</p>
@@ -65,17 +67,22 @@ export function GroupCard({
       </CardHeader>
       <CardContent className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-1 text-sm text-muted-foreground">
-          <Users className="size-4" /> {group.memberCount} member{group.memberCount === 1 ? "" : "s"}
+          <Users className="size-4" />{" "}
+          {t(group.memberCount === 1 ? "groups.membersOne" : "groups.membersOther", {
+            count: group.memberCount,
+          })}
           {" · "}
-          {group.postCount} post{group.postCount === 1 ? "" : "s"}
+          {t(group.postCount === 1 ? "groups.postsOne" : "groups.postsOther", {
+            count: group.postCount,
+          })}
         </p>
         {group.myRole === "ADMIN" ? (
           <Button size="sm" variant="secondary" asChild>
-            <Link href={`/groups/${group.id}`}>Manage</Link>
+            <Link href={`/groups/${group.id}`}>{t("groups.manage")}</Link>
           </Button>
         ) : (
           <Button size="sm" variant={joined ? "outline" : "default"} onClick={toggleJoin} disabled={busy}>
-            {joined ? "Leave" : "Join"}
+            {joined ? t("common.leave") : t("common.join")}
           </Button>
         )}
       </CardContent>

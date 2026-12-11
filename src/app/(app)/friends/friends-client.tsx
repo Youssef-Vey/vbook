@@ -16,11 +16,13 @@ import {
   FriendSuggestionCard,
 } from "@/components/friend-request-card";
 import { initials, type FriendRequestItem, type PublicUser } from "@/components/feed-types";
+import { useLocale } from "@/components/locale-provider";
 
 type Tab = "received" | "sent" | "friends" | "suggestions";
 
 export function FriendsClient({ userId }: { userId: string }) {
   const router = useRouter();
+  const { t } = useLocale();
   const { toast } = useToast();
   const [tab, setTab] = useState<Tab>("received");
   const [received, setReceived] = useState<FriendRequestItem[]>([]);
@@ -53,11 +55,11 @@ export function FriendsClient({ userId }: { userId: string }) {
       setFriends(fr.friends);
       setSuggestions(sg.suggestions);
     } catch {
-      toast({ title: "Could not load friends", variant: "destructive" });
+      toast({ title: t("friends.couldNotLoad"), variant: "destructive" });
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, t]);
 
   useEffect(() => {
     void load();
@@ -69,7 +71,7 @@ export function FriendsClient({ userId }: { userId: string }) {
       return;
     }
     setSearching(true);
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
         const res = await fetch(`/api/users?q=${encodeURIComponent(searchQuery)}&limit=20`);
         const data = (await res.json()) as { users: PublicUser[] };
@@ -80,7 +82,7 @@ export function FriendsClient({ userId }: { userId: string }) {
         setSearching(false);
       }
     }, 300);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [searchQuery, userId]);
 
   function removeRequest(id: string) {
@@ -95,23 +97,23 @@ export function FriendsClient({ userId }: { userId: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ recipientId: friendId }),
       });
-      if (!res.ok) throw new Error("Could not open the conversation");
+      if (!res.ok) throw new Error(t("friends.couldNotOpenConversation"));
       const data = (await res.json()) as { conversation: { id: string } };
       router.push(`/messages?conversationId=${encodeURIComponent(data.conversation.id)}`);
     } catch {
-      toast({ title: "Could not open the conversation", variant: "destructive" });
+      toast({ title: t("friends.couldNotOpenConversation"), variant: "destructive" });
     }
   }
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <h1 className="text-2xl font-bold">Friends</h1>
+      <h1 className="text-2xl font-bold">{t("common.friends")}</h1>
 
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          className="pl-9"
-          placeholder="Search people by name or username…"
+          className="ps-9"
+          placeholder={t("friends.searchPlaceholder")}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
@@ -121,9 +123,9 @@ export function FriendsClient({ userId }: { userId: string }) {
         <Card>
           <CardContent className="space-y-3 pt-6">
             {searching ? (
-              <p className="text-sm text-muted-foreground">Searching…</p>
+              <p className="text-sm text-muted-foreground">{t("friends.searching")}</p>
             ) : searchResults.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No people found for “{searchQuery}”.</p>
+              <p className="text-sm text-muted-foreground">{t("friends.noPeopleFound", { query: searchQuery })}</p>
             ) : (
               searchResults.map((u) => (
                 <FriendSuggestionCard key={u.id} user={u} />
@@ -135,17 +137,17 @@ export function FriendsClient({ userId }: { userId: string }) {
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
         <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="received" className="px-1 text-xs sm:px-3 sm:text-sm">Received ({received.length})</TabsTrigger>
-          <TabsTrigger value="sent" className="px-1 text-xs sm:px-3 sm:text-sm">Sent ({sent.length})</TabsTrigger>
-          <TabsTrigger value="friends" className="px-1 text-xs sm:px-3 sm:text-sm">Friends ({friends.length})</TabsTrigger>
-          <TabsTrigger value="suggestions" className="px-1 text-xs sm:px-3 sm:text-sm">Suggestions</TabsTrigger>
+          <TabsTrigger value="received" className="px-1 text-xs sm:px-3 sm:text-sm">{t("friends.tabReceived", { count: received.length })}</TabsTrigger>
+          <TabsTrigger value="sent" className="px-1 text-xs sm:px-3 sm:text-sm">{t("friends.tabSent", { count: sent.length })}</TabsTrigger>
+          <TabsTrigger value="friends" className="px-1 text-xs sm:px-3 sm:text-sm">{t("friends.tabFriends", { count: friends.length })}</TabsTrigger>
+          <TabsTrigger value="suggestions" className="px-1 text-xs sm:px-3 sm:text-sm">{t("friends.suggestions")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="received" className="space-y-3">
           {loading ? (
             <Skeleton className="h-20 w-full" />
           ) : received.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No pending friend requests.</p>
+            <p className="text-sm text-muted-foreground">{t("friends.noPending")}</p>
           ) : (
             received.map((r) => (
               <FriendRequestCard
@@ -165,7 +167,7 @@ export function FriendsClient({ userId }: { userId: string }) {
           {loading ? (
             <Skeleton className="h-20 w-full" />
           ) : sent.length === 0 ? (
-            <p className="text-sm text-muted-foreground">You have no outgoing friend requests.</p>
+            <p className="text-sm text-muted-foreground">{t("friends.noOutgoing")}</p>
           ) : (
             sent.map((r) => (
               <FriendRequestCard
@@ -183,7 +185,7 @@ export function FriendsClient({ userId }: { userId: string }) {
             <Skeleton className="h-20 w-full" />
           ) : friends.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              You have no friends yet. Check the Suggestions tab.
+              {t("friends.noFriendsYet")}
             </p>
           ) : (
             friends.map((f) => (
@@ -198,7 +200,7 @@ export function FriendsClient({ userId }: { userId: string }) {
                       {f.name ?? f.username}
                     </Link>
                     <p className="truncate text-sm text-muted-foreground">
-                      @{f.username}
+                      <span dir="ltr">@{f.username}</span>
                       {f.className ? ` · ${f.className}` : ""}
                     </p>
                   </div>
@@ -207,7 +209,7 @@ export function FriendsClient({ userId }: { userId: string }) {
                     variant="outline"
                     onClick={() => void messageFriend(f.id)}
                   >
-                    <MessageCircle /> Message
+                    <MessageCircle /> {t("friends.message")}
                   </Button>
                   <Button
                     size="sm"
@@ -215,10 +217,10 @@ export function FriendsClient({ userId }: { userId: string }) {
                     onClick={async () => {
                       const res = await fetch(`/api/friends/${f.id}`, { method: "DELETE" });
                       if (res.ok) setFriends((prev) => prev.filter((x) => x.id !== f.id));
-                      else toast({ title: "Could not remove friend", variant: "destructive" });
+                      else toast({ title: t("friends.couldNotRemoveFriend"), variant: "destructive" });
                     }}
                   >
-                    Remove
+                    {t("friends.remove")}
                   </Button>
                 </CardContent>
               </Card>
@@ -231,7 +233,7 @@ export function FriendsClient({ userId }: { userId: string }) {
             <Skeleton className="h-20 w-full" />
           ) : suggestions.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No suggestions right now — add classmates or friends of friends.
+              {t("friends.noSuggestions")}
             </p>
           ) : (
             suggestions.map((u) => (

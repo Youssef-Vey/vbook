@@ -12,12 +12,44 @@ import {
   Pagination,
   fmtDate,
 } from "@/app/(app)/admin/_components/shared";
-import {
-  ADMIN_SCOPE_LABELS,
-  ADMIN_SCOPE_SHORT_LABELS,
-  ADMIN_SCOPES,
-  type AdminScope,
-} from "@/lib/admin-scopes";
+import { ADMIN_SCOPES, type AdminScope } from "@/lib/admin-scopes";
+import { useLocale } from "@/components/locale-provider";
+import type { TranslationKey } from "@/lib/i18n/dictionaries";
+
+const ROLE_LABELS: Record<Role, TranslationKey> = {
+  SUPER_ADMIN: "admin.roleSuperAdmin",
+  ADMIN: "admin.roleAdmin",
+  TEACHER: "admin.roleTeacher",
+  STUDENT: "admin.roleStudent",
+  STAFF: "admin.roleStaff",
+};
+
+const STATUS_LABELS: Record<Status, TranslationKey> = {
+  PENDING: "admin.statusPending",
+  ACTIVE: "admin.statusActive",
+  SUSPENDED: "admin.statusSuspended",
+  BANNED: "admin.statusBanned",
+};
+
+const SCOPE_LABELS: Record<AdminScope, TranslationKey> = {
+  "users.view": "admin.scopeUsersView",
+  "users.approve": "admin.scopeUsersApprove",
+  "users.moderate": "admin.scopeUsersModerate",
+  "reports.manage": "admin.scopeReportsManage",
+  "content.moderate": "admin.scopeContentModerate",
+  "audit.view": "admin.scopeAuditView",
+  "settings.manage": "admin.scopeSettingsManage",
+};
+
+const SCOPE_SHORT_LABELS: Record<AdminScope, TranslationKey> = {
+  "users.view": "admin.scopeShortUsersView",
+  "users.approve": "admin.scopeShortUsersApprove",
+  "users.moderate": "admin.scopeShortUsersModerate",
+  "reports.manage": "admin.reports",
+  "content.moderate": "admin.scopeShortContentModerate",
+  "audit.view": "admin.auditLog",
+  "settings.manage": "common.settings",
+};
 
 /**
  * Admin users table — real data from GET /api/admin/users.
@@ -68,6 +100,7 @@ function statusVariant(status: Status): "default" | "secondary" | "destructive" 
 }
 
 export default function AdminUsersClient() {
+  const { locale, t } = useLocale();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [pagination, setPagination] = useState({ page: 1, pageSize: 20, total: 0, totalPages: 1 });
   const [q, setQ] = useState("");
@@ -117,11 +150,11 @@ export default function AdminUsersClient() {
         setUsers(res.data.users);
         setPagination(res.data.pagination);
       } else {
-        setError(res.error ?? "Could not load users");
+        setError(res.error ?? t("admin.loadUsersError"));
       }
       setLoading(false);
     },
-    [q, role, status, className]
+    [q, role, status, className, t]
   );
 
   useEffect(() => {
@@ -147,7 +180,7 @@ export default function AdminUsersClient() {
         const data = (await res.json().catch(() => null)) as {
           error?: string;
         } | null;
-        setError(data?.error ?? `Export failed (${res.status})`);
+        setError(data?.error ?? t("admin.exportFailedStatus", { status: res.status }));
         return;
       }
       const filename =
@@ -165,7 +198,9 @@ export default function AdminUsersClient() {
       URL.revokeObjectURL(url);
     } catch (err) {
       setError(
-        err instanceof Error ? `Export failed: ${err.message}` : "Export failed"
+        err instanceof Error
+          ? t("admin.exportFailedDetail", { message: err.message })
+          : t("admin.exportFailed")
       );
     } finally {
       setExporting(false);
@@ -187,15 +222,15 @@ export default function AdminUsersClient() {
     if (res.ok) {
       await load(pagination.page);
     } else {
-      setError(res.error ?? "Action failed");
+      setError(res.error ?? t("admin.actionFailed"));
     }
     setBusyId(null);
   }
 
   async function remove(user: AdminUser, hard: boolean) {
     const confirmText = hard
-      ? `HARD DELETE ${user.username}? This permanently deletes the user and (by cascade) their posts, comments and messages. This cannot be undone.`
-      : `Soft-delete ${user.username}? Their account is banned and anonymised; the row is kept for the audit trail.`;
+      ? t("admin.hardDeleteConfirm", { username: user.username })
+      : t("admin.softDeleteConfirm", { username: user.username });
     if (!window.confirm(confirmText)) return;
     setBusyId(user.id);
     setError(null);
@@ -205,7 +240,7 @@ export default function AdminUsersClient() {
     if (res.ok) {
       await load(pagination.page);
     } else {
-      setError(res.error ?? "Delete failed");
+      setError(res.error ?? t("admin.deleteFailed"));
     }
     setBusyId(null);
   }
@@ -218,7 +253,7 @@ export default function AdminUsersClient() {
         <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:flex-wrap sm:items-end">
           <div className="min-w-52 flex-1">
             <label htmlFor="user-search" className="mb-1 block text-xs font-medium">
-              Search name, username or email
+              {t("admin.searchUsersLabel")}
             </label>
             <Input
               id="user-search"
@@ -227,11 +262,11 @@ export default function AdminUsersClient() {
               onKeyDown={(e) => {
                 if (e.key === "Enter") void load(1);
               }}
-              placeholder="e.g. youssef"
+              placeholder={t("admin.searchUsersPlaceholder")}
             />
           </div>
           <div>
-            <label htmlFor="role-filter" className="mb-1 block text-xs font-medium">Role</label>
+            <label htmlFor="role-filter" className="mb-1 block text-xs font-medium">{t("admin.role")}</label>
             <select
               id="role-filter"
               value={role}
@@ -240,13 +275,13 @@ export default function AdminUsersClient() {
             >
               {ROLES.map((r) => (
                 <option key={r || "all"} value={r}>
-                  {r || "All roles"}
+                  {r ? t(ROLE_LABELS[r]) : t("admin.allRoles")}
                 </option>
               ))}
             </select>
           </div>
           <div>
-            <label htmlFor="status-filter" className="mb-1 block text-xs font-medium">Status</label>
+            <label htmlFor="status-filter" className="mb-1 block text-xs font-medium">{t("admin.status")}</label>
             <select
               id="status-filter"
               value={status}
@@ -255,13 +290,13 @@ export default function AdminUsersClient() {
             >
               {STATUSES.map((s) => (
                 <option key={s || "all"} value={s}>
-                  {s || "All statuses"}
+                  {s ? t(STATUS_LABELS[s]) : t("admin.allStatuses")}
                 </option>
               ))}
             </select>
           </div>
           <div>
-            <label htmlFor="class-filter" className="mb-1 block text-xs font-medium">Class</label>
+            <label htmlFor="class-filter" className="mb-1 block text-xs font-medium">{t("admin.class")}</label>
             <Input
               id="class-filter"
               value={className}
@@ -269,38 +304,38 @@ export default function AdminUsersClient() {
               onKeyDown={(e) => {
                 if (e.key === "Enter") void load(1);
               }}
-              placeholder="e.g. AAOC201"
+              placeholder={t("admin.classPlaceholder")}
             />
           </div>
-          <Button onClick={() => void load(1)}>Search</Button>
+          <Button onClick={() => void load(1)}>{t("common.search")}</Button>
           <Button
             variant="outline"
             onClick={() => void exportCsv()}
             disabled={exporting}
           >
-            {exporting ? "Exporting…" : "Export CSV"}
+            {exporting ? t("admin.exporting") : t("admin.exportCsv")}
           </Button>
         </CardContent>
       </Card>
 
       {loading ? (
-        <Loading label="Loading users…" />
+        <Loading label={t("admin.loadingUsers")} />
       ) : users.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">
-          No users match these filters.
+          {t("admin.noUsersMatch")}
         </p>
       ) : (
         <Card>
           <CardContent className="overflow-x-auto p-0">
             <table className="w-full min-w-[880px] text-sm">
               <thead>
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="px-4 py-3 font-medium">User</th>
-                  <th className="px-4 py-3 font-medium">Role</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium">Class</th>
-                  <th className="px-4 py-3 font-medium">Joined</th>
-                  <th className="px-4 py-3 font-medium">Actions</th>
+                <tr className="border-b text-start text-muted-foreground">
+                  <th className="px-4 py-3 font-medium">{t("admin.user")}</th>
+                  <th className="px-4 py-3 font-medium">{t("admin.role")}</th>
+                  <th className="px-4 py-3 font-medium">{t("admin.status")}</th>
+                  <th className="px-4 py-3 font-medium">{t("admin.class")}</th>
+                  <th className="px-4 py-3 font-medium">{t("admin.joined")}</th>
+                  <th className="px-4 py-3 font-medium">{t("admin.actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -308,15 +343,15 @@ export default function AdminUsersClient() {
                   <tr key={u.id} className="border-b last:border-0">
                     <td className="px-4 py-3">
                       <div className="font-medium">{u.name ?? u.username}</div>
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-xs text-muted-foreground" dir="ltr">
                         @{u.username} · {u.email}
                       </div>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <Badge variant="outline">{u.role}</Badge>
+                        <Badge variant="outline">{t(ROLE_LABELS[u.role])}</Badge>
                         <select
-                          aria-label={`Change role for ${u.username}`}
+                          aria-label={t("admin.changeRoleFor", { username: u.username })}
                           value={roleDrafts[u.id] ?? u.role}
                           onChange={(e) =>
                             setRoleDrafts((d) => ({ ...d, [u.id]: e.target.value as Role }))
@@ -326,7 +361,7 @@ export default function AdminUsersClient() {
                           {(["SUPER_ADMIN", "ADMIN", "TEACHER", "STUDENT", "STAFF"] as Role[]).map(
                             (r) => (
                               <option key={r} value={r}>
-                                {r}
+                                {t(ROLE_LABELS[r])}
                               </option>
                             )
                           )}
@@ -359,32 +394,34 @@ export default function AdminUsersClient() {
                             })
                           }
                         >
-                          Set role
+                          {t("admin.setRole")}
                         </Button>
                       </div>
                       <p className="mt-1 text-[11px] text-muted-foreground">
-                        ADMIN role needs SUPER_ADMIN.
+                        {t("admin.adminNeedsSuper")}
                       </p>
                       {u.role === "ADMIN" && u.adminScopes.length > 0 ? (
                         <p className="mt-1 text-[11px] text-muted-foreground">
-                          Permissions:{" "}
-                          {u.adminScopes
-                            .map(
-                              (s) =>
-                                ADMIN_SCOPE_SHORT_LABELS[s as AdminScope] ?? s
-                            )
-                            .join(" · ")}
+                          {t("admin.permissionsList", {
+                            list: u.adminScopes
+                              .map((s) =>
+                                SCOPE_SHORT_LABELS[s as AdminScope]
+                                  ? t(SCOPE_SHORT_LABELS[s as AdminScope])
+                                  : s
+                              )
+                              .join(" · "),
+                          })}
                         </p>
                       ) : null}
                       {u.role === "ADMIN" && u.adminScopes.length === 0 ? (
                         <p className="mt-1 text-[11px] text-muted-foreground">
-                          No permissions granted yet.
+                          {t("admin.noPermissionsGranted")}
                         </p>
                       ) : null}
                       {(roleDrafts[u.id] ?? u.role) === "ADMIN" && isSuperAdmin ? (
                         <fieldset className="mt-2 rounded-md border p-2">
                           <legend className="px-1 text-[11px] font-medium">
-                            Permissions for this admin
+                            {t("admin.permissionsForAdmin")}
                           </legend>
                           <div className="space-y-1">
                             {ADMIN_SCOPES.map((scope) => {
@@ -407,23 +444,22 @@ export default function AdminUsersClient() {
                                       }))
                                     }
                                   />
-                                  {ADMIN_SCOPE_LABELS[scope]}
+                                  {t(SCOPE_LABELS[scope])}
                                 </label>
                               );
                             })}
                           </div>
                           <p className="mt-1 text-[11px] text-muted-foreground">
-                            Only the owner can change these. Clearing all
-                            keeps the ADMIN role, with no permissions.
+                            {t("admin.onlyOwnerScopes")}
                           </p>
                         </fieldset>
                       ) : null}
                     </td>
                     <td className="px-4 py-3">
-                      <Badge variant={statusVariant(u.status)}>{u.status}</Badge>
+                      <Badge variant={statusVariant(u.status)}>{t(STATUS_LABELS[u.status])}</Badge>
                     </td>
                     <td className="px-4 py-3">{u.className ?? "—"}</td>
-                    <td className="px-4 py-3">{fmtDate(u.createdAt)}</td>
+                    <td className="px-4 py-3">{fmtDate(u.createdAt, locale)}</td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-1.5">
                         {u.status === "PENDING" && (
@@ -433,7 +469,7 @@ export default function AdminUsersClient() {
                               disabled={busyId === u.id}
                               onClick={() => void act(u, { action: "approve" })}
                             >
-                              Approve
+                              {t("admin.approve")}
                             </Button>
                             <Button
                               size="sm"
@@ -442,12 +478,12 @@ export default function AdminUsersClient() {
                               onClick={() =>
                                 void act(
                                   u,
-                                  { action: "reject", reason: "Registration rejected by admin" },
-                                  `Reject ${u.username}'s registration?`
+                                  { action: "reject", reason: t("admin.rejectReason") },
+                                  t("admin.rejectConfirm", { username: u.username })
                                 )
                               }
                             >
-                              Reject
+                              {t("admin.reject")}
                             </Button>
                           </>
                         )}
@@ -458,7 +494,7 @@ export default function AdminUsersClient() {
                             disabled={busyId === u.id}
                             onClick={() => void act(u, { action: "suspend" })}
                           >
-                            Suspend
+                            {t("admin.suspend")}
                           </Button>
                         )}
                         {(u.status === "SUSPENDED" || u.status === "BANNED") && (
@@ -468,7 +504,7 @@ export default function AdminUsersClient() {
                             disabled={busyId === u.id}
                             onClick={() => void act(u, { action: "restore" })}
                           >
-                            Restore
+                            {t("admin.restore")}
                           </Button>
                         )}
                         {u.status !== "BANNED" && (
@@ -480,11 +516,11 @@ export default function AdminUsersClient() {
                               void act(
                                 u,
                                 { action: "ban" },
-                                `Ban ${u.username}? They will not be able to sign in.`
+                                t("admin.banConfirm", { username: u.username })
                               )
                             }
                           >
-                            Ban
+                            {t("admin.ban")}
                           </Button>
                         )}
                         <Button
@@ -493,7 +529,7 @@ export default function AdminUsersClient() {
                           disabled={busyId === u.id}
                           onClick={() => void remove(u, false)}
                         >
-                          Delete
+                          {t("common.delete")}
                         </Button>
                         <Button
                           size="sm"
@@ -501,9 +537,9 @@ export default function AdminUsersClient() {
                           className="text-destructive"
                           disabled={busyId === u.id}
                           onClick={() => void remove(u, true)}
-                          title="SUPER_ADMIN only — permanently deletes the row"
+                          title={t("admin.hardDeleteTitle")}
                         >
-                          Hard delete
+                          {t("admin.hardDelete")}
                         </Button>
                       </div>
                     </td>
@@ -521,8 +557,10 @@ export default function AdminUsersClient() {
         onPage={(p) => void load(p)}
       />
       <p className="text-xs text-muted-foreground">
-        {pagination.total} users · Soft delete bans + anonymises (row kept for the audit
-        trail). Hard delete permanently removes the row and is SUPER_ADMIN-only.
+        {t(
+          pagination.total === 1 ? "admin.usersFooterOne" : "admin.usersFooterOther",
+          { count: pagination.total }
+        )}
       </p>
     </div>
   );

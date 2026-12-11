@@ -4,9 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/components/locale-provider";
 
 /** Signs out via the logout API route, then sends the user to /login. */
 export function LogoutButton() {
+  const { t } = useLocale();
   const router = useRouter();
   const [pending, setPending] = useState(false);
   return (
@@ -24,8 +26,8 @@ export function LogoutButton() {
         }
       }}
     >
-      <LogOut className="mr-2 h-4 w-4" />
-      Log out
+      <LogOut className="me-2 h-4 w-4 rtl:-scale-x-100" />
+      {t("common.logOut")}
     </Button>
   );
 }

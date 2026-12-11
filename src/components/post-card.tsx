@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { formatDistanceToNow } from "date-fns";
 import {
   Angry,
   Bookmark,
@@ -39,14 +38,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
 import { CommentThread } from "@/components/comment-thread";
 import { initials, type FeedPost } from "@/components/feed-types";
+import { useLocale } from "@/components/locale-provider";
+import { formatRelativeTime } from "@/lib/i18n/format";
 
 const REACTIONS = [
-  { type: "LIKE", label: "Like", icon: ThumbsUp },
-  { type: "LOVE", label: "Love", icon: Heart },
-  { type: "HAHA", label: "Haha", icon: Laugh },
-  { type: "WOW", label: "Wow", icon: Sparkles },
-  { type: "SAD", label: "Sad", icon: Frown },
-  { type: "ANGRY", label: "Angry", icon: Angry },
+  { type: "LIKE", labelKey: "common.like", icon: ThumbsUp },
+  { type: "LOVE", labelKey: "feed.reactionLove", icon: Heart },
+  { type: "HAHA", labelKey: "feed.reactionHaha", icon: Laugh },
+  { type: "WOW", labelKey: "feed.reactionWow", icon: Sparkles },
+  { type: "SAD", labelKey: "feed.reactionSad", icon: Frown },
+  { type: "ANGRY", labelKey: "feed.reactionAngry", icon: Angry },
 ] as const;
 
 export function PostCard({
@@ -60,6 +61,7 @@ export function PostCard({
   onDeleted?: (id: string) => void;
   onUpdated?: (post: FeedPost) => void;
 }) {
+  const { locale, t } = useLocale();
   const { toast } = useToast();
   const [local, setLocal] = useState(post);
   const [showComments, setShowComments] = useState(false);
@@ -86,7 +88,7 @@ export function PostCard({
       body: JSON.stringify(type ? { type } : {}),
     });
     if (!res.ok) {
-      toast({ title: "Could not react", variant: "destructive" });
+      toast({ title: t("feed.reactFailed"), variant: "destructive" });
       return;
     }
     const data = (await res.json()) as { reacted: boolean; type: string | null };
@@ -101,7 +103,7 @@ export function PostCard({
     if (!res.ok) return;
     const data = (await res.json()) as { saved: boolean };
     update({ isSaved: data.saved });
-    toast({ title: data.saved ? "Post saved" : "Post removed from saved" });
+    toast({ title: data.saved ? t("feed.postSaved") : t("feed.postUnsaved") });
   }
 
   async function doShare() {
@@ -115,9 +117,9 @@ export function PostCard({
       if (!res.ok) throw new Error("share failed");
       setShareOpen(false);
       setShareText("");
-      toast({ title: "Post shared to your feed" });
+      toast({ title: t("feed.shared") });
     } catch {
-      toast({ title: "Could not share this post", variant: "destructive" });
+      toast({ title: t("feed.shareFailed"), variant: "destructive" });
     } finally {
       setBusy(false);
     }
@@ -135,9 +137,9 @@ export function PostCard({
       if (!res.ok) throw new Error("report failed");
       setReportOpen(false);
       setReportReason("");
-      toast({ title: "Thanks — this post was reported for review" });
+      toast({ title: t("feed.reported") });
     } catch {
-      toast({ title: "Could not report this post", variant: "destructive" });
+      toast({ title: t("feed.reportFailed"), variant: "destructive" });
     } finally {
       setBusy(false);
     }
@@ -156,17 +158,17 @@ export function PostCard({
       update(data.post);
       setEditing(false);
     } catch {
-      toast({ title: "Could not save your edit", variant: "destructive" });
+      toast({ title: t("feed.editFailed"), variant: "destructive" });
     } finally {
       setBusy(false);
     }
   }
 
   async function deletePost() {
-    if (!window.confirm("Delete this post?")) return;
+    if (!window.confirm(t("feed.deletePostConfirm"))) return;
     const res = await fetch(`/api/posts/${local.id}`, { method: "DELETE" });
     if (!res.ok) {
-      toast({ title: "Could not delete this post", variant: "destructive" });
+      toast({ title: t("feed.deleteFailed"), variant: "destructive" });
       return;
     }
     onDeleted?.(local.id);
@@ -177,7 +179,10 @@ export function PostCard({
       <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-3">
         <div className="flex min-w-0 items-center gap-3">
           <Avatar className="shrink-0">
-            <AvatarImage src={local.author.avatarUrl ?? undefined} />
+            <AvatarImage
+              src={local.author.avatarUrl ?? undefined}
+              alt={local.author.name ?? local.author.username}
+            />
             <AvatarFallback>{initials(local.author)}</AvatarFallback>
           </Avatar>
           <div className="min-w-0">
@@ -185,26 +190,31 @@ export function PostCard({
               <Link href={`/profile/${local.author.username}`} className="truncate font-semibold hover:underline">
                 {local.author.name ?? local.author.username}
               </Link>
-              {local.isAnnouncement && <Badge variant="secondary" className="shrink-0">Announcement</Badge>}
+              {local.isAnnouncement && (
+                <Badge variant="secondary" className="shrink-0">
+                  {t("feed.announcement")}
+                </Badge>
+              )}
             </div>
             <p className="text-xs text-muted-foreground">
-              @{local.author.username}
+              <bdi dir="ltr">@{local.author.username}</bdi>
               {local.group ? (
                 <>
-                  {" · in "}
+                  {" · "}
+                  {t("feed.inGroup")}{" "}
                   <Link href={`/groups/${local.group.id}`} className="hover:underline">
-                    {local.group.name}
+                    <bdi>{local.group.name}</bdi>
                   </Link>
                 </>
               ) : null}
               {" · "}
-              {formatDistanceToNow(new Date(local.createdAt), { addSuffix: true })}
+              {formatRelativeTime(local.createdAt, locale)}
             </p>
           </div>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Post options">
+            <Button variant="ghost" size="icon" aria-label={t("feed.postOptions")}>
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
@@ -212,15 +222,15 @@ export function PostCard({
             {isOwn && (
               <>
                 <DropdownMenuItem onClick={() => { setEditContent(local.content); setEditing(true); }}>
-                  <Pencil className="mr-2" /> Edit
+                  <Pencil className="me-2" /> {t("common.edit")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={deletePost} className="text-destructive">
-                  <Trash2 className="mr-2" /> Delete
+                  <Trash2 className="me-2" /> {t("common.delete")}
                 </DropdownMenuItem>
               </>
             )}
             <DropdownMenuItem onClick={() => setReportOpen(true)}>
-              <Flag className="mr-2" /> Report
+              <Flag className="me-2" /> {t("feed.report")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -232,10 +242,10 @@ export function PostCard({
             <Textarea value={editContent} onChange={(e) => setEditContent(e.target.value)} rows={4} />
             <div className="flex gap-2">
               <Button size="sm" onClick={saveEdit} disabled={busy || !editContent.trim()}>
-                Save
+                {t("common.save")}
               </Button>
               <Button size="sm" variant="outline" onClick={() => setEditing(false)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
             </div>
           </div>
@@ -248,7 +258,8 @@ export function PostCard({
             href={local.linkUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="block truncate rounded-md border bg-muted px-3 py-2 text-sm text-primary hover:underline"
+            dir="ltr"
+            className="block truncate rounded-md border bg-muted px-3 py-2 text-start text-sm text-primary hover:underline"
           >
             {local.linkUrl}
           </a>
@@ -277,17 +288,21 @@ export function PostCard({
               size="sm"
               className="rounded-full"
               onClick={() => react()}
-              aria-label="Like"
+              aria-label={t("common.like")}
             >
               <ThumbsUp className={local.myReaction ? "text-primary" : undefined} />
-              {local.myReaction ?? "Like"}
+              {t(
+                REACTIONS.find((r) => r.type === local.myReaction)?.labelKey ??
+                  "common.like",
+              )}
             </Button>
             {REACTIONS.filter((r) => r.type !== "LIKE").map((r) => (
               <Button
                 key={r.type}
                 variant={local.myReaction === r.type ? "secondary" : "ghost"}
                 size="sm"
-                title={r.label}
+                title={t(r.labelKey)}
+                aria-label={t(r.labelKey)}
                 onClick={() => react(r.type)}
               >
                 <r.icon className="size-4" />
@@ -295,18 +310,29 @@ export function PostCard({
             ))}
           </div>
           <span className="text-xs text-muted-foreground">
-            {local.reactionCount} reaction{local.reactionCount === 1 ? "" : "s"}
+            {t(local.reactionCount === 1 ? "feed.reactionsOne" : "feed.reactionsOther", {
+              count: local.reactionCount,
+            })}
           </span>
-          <div className="ml-auto flex items-center gap-1">
-            <Button variant="ghost" size="sm" className="rounded-full" onClick={() => setShowComments((v) => !v)}>
+          <div className="ms-auto flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="rounded-full"
+              onClick={() => setShowComments((v) => !v)}
+              aria-label={t(
+                local.commentCount === 1 ? "feed.commentsOne" : "feed.commentsOther",
+                { count: local.commentCount },
+              )}
+            >
               <MessageCircle /> {local.commentCount}
             </Button>
             <Button variant="ghost" size="sm" className="rounded-full" onClick={() => setShareOpen(true)}>
-              <Share2 /> Share
+              <Share2 /> {t("common.share")}
             </Button>
             <Button variant={local.isSaved ? "secondary" : "ghost"} size="sm" className="rounded-full" onClick={toggleSave}>
               <Bookmark className={local.isSaved ? "fill-current" : undefined} />
-              {local.isSaved ? "Saved" : "Save"}
+              {local.isSaved ? t("feed.saved") : t("common.save")}
             </Button>
           </div>
         </div>
@@ -323,17 +349,21 @@ export function PostCard({
       <Dialog open={shareOpen} onOpenChange={setShareOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Share this post</DialogTitle>
+            <DialogTitle>{t("feed.shareTitle")}</DialogTitle>
           </DialogHeader>
           <Textarea
-            placeholder="Add something about this post (optional)"
+            placeholder={t("feed.sharePlaceholder")}
             value={shareText}
             onChange={(e) => setShareText(e.target.value)}
             rows={3}
           />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShareOpen(false)}>Cancel</Button>
-            <Button onClick={doShare} disabled={busy}>Share</Button>
+            <Button variant="outline" onClick={() => setShareOpen(false)}>
+              {t("common.cancel")}
+            </Button>
+            <Button onClick={doShare} disabled={busy}>
+              {t("common.share")}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -341,17 +371,21 @@ export function PostCard({
       <Dialog open={reportOpen} onOpenChange={setReportOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Report this post</DialogTitle>
+            <DialogTitle>{t("feed.reportTitle")}</DialogTitle>
           </DialogHeader>
           <Textarea
-            placeholder="Why are you reporting this post?"
+            placeholder={t("feed.reportPlaceholder")}
             value={reportReason}
             onChange={(e) => setReportReason(e.target.value)}
             rows={3}
           />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setReportOpen(false)}>Cancel</Button>
-            <Button onClick={doReport} disabled={busy || !reportReason.trim()}>Report</Button>
+            <Button variant="outline" onClick={() => setReportOpen(false)}>
+              {t("common.cancel")}
+            </Button>
+            <Button onClick={doReport} disabled={busy || !reportReason.trim()}>
+              {t("feed.report")}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

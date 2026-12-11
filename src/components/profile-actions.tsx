@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/components/ui/use-toast";
+import { useLocale } from "@/components/locale-provider";
 
 export type PendingFriendRequest = {
   id: string;
@@ -67,6 +68,7 @@ export function ProfileActions({
   pendingRequest: PendingFriendRequest | null;
 }) {
   const router = useRouter();
+  const { t } = useLocale();
   const { toast } = useToast();
   const [state, setState] = useState<ProfileFriendshipState>(() =>
     profileFriendshipState({ viewerId, profileUserId, isFriend, pendingRequest }),
@@ -87,7 +89,7 @@ export function ProfileActions({
       request?: { id: string };
       conversation?: { id: string };
     };
-    if (!res.ok) throw new Error(data.error ?? "request failed");
+    if (!res.ok) throw new Error(data.error ?? t("profile.requestFailed"));
     return data;
   }
 
@@ -109,7 +111,7 @@ export function ProfileActions({
       setState("pending-sent");
       router.refresh();
     } catch (e) {
-      fail("Could not send the friend request", e);
+      fail(t("profile.couldNotSendRequest"), e);
     } finally {
       setBusy(false);
     }
@@ -124,7 +126,7 @@ export function ProfileActions({
       if (action !== "ACCEPT") setRequestId(null);
       router.refresh();
     } catch (e) {
-      fail("Something went wrong", e);
+      fail(t("common.somethingWrong"), e);
     } finally {
       setBusy(false);
     }
@@ -136,11 +138,11 @@ export function ProfileActions({
       const res = await fetch(`/api/friends/${profileUserId}`, {
         method: "DELETE",
       });
-      if (!res.ok) throw new Error("Could not remove friend");
+      if (!res.ok) throw new Error(t("profile.couldNotRemoveFriend"));
       setState("none");
       router.refresh();
     } catch (e) {
-      fail("Could not remove friend", e);
+      fail(t("profile.couldNotRemoveFriend"), e);
     } finally {
       setBusy(false);
     }
@@ -153,10 +155,10 @@ export function ProfileActions({
         recipientId: profileUserId,
       });
       const id = data.conversation?.id;
-      if (!id) throw new Error("Could not open the conversation");
+      if (!id) throw new Error(t("profile.couldNotOpenConversation"));
       router.push(`/messages?conversationId=${encodeURIComponent(id)}`);
     } catch (e) {
-      fail("Could not open the conversation", e);
+      fail(t("profile.couldNotOpenConversation"), e);
     } finally {
       setBusy(false);
     }
@@ -170,17 +172,17 @@ export function ProfileActions({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="secondary" size="sm" className="rounded-full" disabled={busy}>
-              <Check /> Friends <ChevronDown className="size-3" />
+              <Check /> {t("common.friends")} <ChevronDown className="size-3" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem
               className="text-destructive"
               onClick={() => {
-                if (window.confirm("Remove this friend?")) void unfriend();
+                if (window.confirm(t("profile.removeFriendConfirm"))) void unfriend();
               }}
             >
-              Unfriend
+              {t("profile.unfriend")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -188,7 +190,7 @@ export function ProfileActions({
       {state === "pending-sent" && (
         <>
           <Button variant="secondary" size="sm" className="rounded-full" disabled>
-            <Check /> Request sent
+            <Check /> {t("profile.requestSent")}
           </Button>
           <Button
             variant="outline"
@@ -197,7 +199,7 @@ export function ProfileActions({
             onClick={() => void actOnRequest("CANCEL")}
             disabled={busy}
           >
-            Cancel request
+            {t("profile.cancelRequest")}
           </Button>
         </>
       )}
@@ -209,7 +211,7 @@ export function ProfileActions({
             onClick={() => void actOnRequest("ACCEPT")}
             disabled={busy}
           >
-            <Check /> Accept
+            <Check /> {t("profile.accept")}
           </Button>
           <Button
             variant="outline"
@@ -218,13 +220,13 @@ export function ProfileActions({
             onClick={() => void actOnRequest("REJECT")}
             disabled={busy}
           >
-            <X /> Decline
+            <X /> {t("profile.decline")}
           </Button>
         </>
       )}
       {state === "none" && (
         <Button size="sm" className="rounded-full" onClick={() => void sendRequest()} disabled={busy}>
-          <UserPlus /> Add Friend
+          <UserPlus /> {t("profile.addFriend")}
         </Button>
       )}
       <Button
@@ -234,7 +236,7 @@ export function ProfileActions({
         onClick={() => void message()}
         disabled={busy}
       >
-        <MessageCircle /> Message
+        <MessageCircle /> {t("profile.message")}
       </Button>
     </div>
   );

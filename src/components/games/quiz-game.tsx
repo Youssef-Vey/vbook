@@ -5,6 +5,7 @@ import { Check, Clock, Crown, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/locale-provider";
 import type {
   PublicGamePlayer,
   QuizPublicState,
@@ -48,6 +49,7 @@ export function QuizGame({
   busy: boolean;
   onAnswer: (choice: number) => void;
 }) {
+  const { t } = useLocale();
   const remaining = useCountdown(
     state.phase === "question" ? state.deadlineAt : state.revealEndsAt,
     serverNow
@@ -68,7 +70,10 @@ export function QuizGame({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2 text-sm">
         <span className="font-medium">
-          Question {state.questionIndex + 1} / {state.totalQuestions}
+          {t("games.questionProgress", {
+            current: state.questionIndex + 1,
+            total: state.totalQuestions,
+          })}
         </span>
         <span
           className={cn(
@@ -77,7 +82,9 @@ export function QuizGame({
           )}
         >
           <Clock className="h-4 w-4" />
-          {state.phase === "finished" ? "—" : `${secondsLeft}s`}
+          {state.phase === "finished"
+            ? "—"
+            : t("games.secondsShort", { seconds: secondsLeft })}
         </span>
       </div>
 
@@ -144,14 +151,19 @@ export function QuizGame({
       {state.phase === "question" && (
         <p className="text-center text-sm text-muted-foreground">
           {state.myAnswer !== null
-            ? "Answer locked in — waiting for the others…"
-            : `${state.answeredCount}/${players.length} answered`}
+            ? t("games.answerLocked")
+            : t("games.answeredCount", {
+                count: state.answeredCount,
+                total: players.length,
+              })}
         </p>
       )}
 
       <div className="rounded-lg border">
         <p className="border-b px-3 py-2 text-sm font-semibold">
-          {state.phase === "finished" ? "Final ranking" : "Scores"}
+          {state.phase === "finished"
+            ? t("games.finalRanking")
+            : t("games.scores")}
         </p>
         <ol className="divide-y">
           {sorted.map((player, i) => {
@@ -182,7 +194,7 @@ export function QuizGame({
                 </Avatar>
                 <span className="min-w-0 flex-1 truncate font-medium">
                   {player.name ?? player.username}
-                  {player.userId === meId ? " (you)" : ""}
+                  {player.userId === meId ? t("games.youSuffix") : ""}
                 </span>
                 {state.phase !== "question" && answer && (
                   <span
@@ -196,7 +208,9 @@ export function QuizGame({
                     +{answer.points}
                   </span>
                 )}
-                <Badge variant="secondary">{player.score} pts</Badge>
+                <Badge variant="secondary">
+                  {t("common.points", { count: player.score })}
+                </Badge>
               </li>
             );
           })}

@@ -15,30 +15,32 @@ import {
   saveNotificationPreferences,
   type NotificationPreferences,
 } from "@/lib/validations/notifications";
+import { useLocale } from "@/components/locale-provider";
+import type { TranslationKey } from "@/lib/i18n/dictionaries";
 
-const FILTERS = [
-  { value: "all", label: "All" },
-  { value: "MESSAGE", label: "Messages" },
-  { value: "FRIEND_REQUEST", label: "Friend requests" },
-  { value: "LIKE", label: "Likes" },
-  { value: "COMMENT", label: "Comments" },
-  { value: "MENTION", label: "Mentions" },
-  { value: "GROUP_INVITE", label: "Group invites" },
-] as const;
+const FILTERS: { value: string; labelKey: TranslationKey }[] = [
+  { value: "all", labelKey: "notifications.filterAll" },
+  { value: "MESSAGE", labelKey: "common.messages" },
+  { value: "FRIEND_REQUEST", labelKey: "notifications.friendRequests" },
+  { value: "LIKE", labelKey: "notifications.likes" },
+  { value: "COMMENT", labelKey: "notifications.comments" },
+  { value: "MENTION", labelKey: "notifications.mentions" },
+  { value: "GROUP_INVITE", labelKey: "notifications.groupInvites" },
+];
 
 const PREFERENCE_ROWS: {
   key: keyof NotificationPreferences;
-  label: string;
+  labelKey: TranslationKey;
 }[] = [
-  { key: "friendRequest", label: "Friend requests" },
-  { key: "friendAccepted", label: "Friend requests accepted" },
-  { key: "like", label: "Likes" },
-  { key: "comment", label: "Comments" },
-  { key: "reply", label: "Replies" },
-  { key: "message", label: "Direct messages" },
-  { key: "mention", label: "Mentions" },
-  { key: "groupInvite", label: "Group invites" },
-  { key: "report", label: "Reports" },
+  { key: "friendRequest", labelKey: "notifications.friendRequests" },
+  { key: "friendAccepted", labelKey: "notifications.prefFriendAccepted" },
+  { key: "like", labelKey: "notifications.likes" },
+  { key: "comment", labelKey: "notifications.comments" },
+  { key: "reply", labelKey: "notifications.prefReplies" },
+  { key: "message", labelKey: "notifications.prefDirectMessages" },
+  { key: "mention", labelKey: "notifications.mentions" },
+  { key: "groupInvite", labelKey: "notifications.groupInvites" },
+  { key: "report", labelKey: "notifications.prefReports" },
 ];
 
 /**
@@ -51,6 +53,7 @@ const PREFERENCE_ROWS: {
  * /api/notifications/preferences echoes them back, persisted: false).
  */
 export default function NotificationsPage() {
+  const { t } = useLocale();
   const [notifications, setNotifications] = useState<NotificationItemData[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [filter, setFilter] = useState<string>("all");
@@ -118,18 +121,18 @@ export default function NotificationsPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">
-          Notifications{" "}
+          {t("common.notifications")}{" "}
           {unreadCount > 0 && (
             <span className="text-sm font-normal text-muted-foreground">
-              ({unreadCount} unread)
+              {t("notifications.unread", { count: unreadCount })}
             </span>
           )}
         </h1>
         {unreadCount > 0 && (
           <Button variant="outline" size="sm" onClick={() => void markAllRead()}>
-            Mark all read
+            {t("notifications.markAllRead")}
           </Button>
         )}
       </div>
@@ -140,7 +143,7 @@ export default function NotificationsPage() {
         <TabsList className="flex h-auto w-full flex-wrap justify-start">
           {FILTERS.map((f) => (
             <TabsTrigger key={f.value} value={f.value}>
-              {f.label}
+              {t(f.labelKey)}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -148,10 +151,10 @@ export default function NotificationsPage() {
           <TabsContent key={f.value} value={f.value}>
             <Card className="divide-y overflow-hidden">
               {loading ? (
-                <p className="p-4 text-sm text-muted-foreground">Loading…</p>
+                <p className="p-4 text-sm text-muted-foreground">{t("common.loading")}</p>
               ) : notifications.length === 0 ? (
                 <p className="p-4 text-sm text-muted-foreground">
-                  No notifications here yet.
+                  {t("notifications.empty")}
                 </p>
               ) : (
                 notifications.map((n) => (
@@ -169,20 +172,18 @@ export default function NotificationsPage() {
       </Tabs>
 
       <Card className="p-4">
-        <h2 className="mb-1 font-medium">Notification preferences</h2>
+        <h2 className="mb-1 font-medium">{t("notifications.preferencesTitle")}</h2>
         <p className="mb-3 text-xs text-muted-foreground">
-          Stored in this browser only — the database has no preferences
-          field in this phase, so these toggles don&apos;t sync across
-          devices or filter server-side delivery yet.
+          {t("notifications.preferencesNote")}
         </p>
         <div className="space-y-3">
           {PREFERENCE_ROWS.map((row) => (
             <div key={row.key} className="flex items-center justify-between">
-              <span className="text-sm">{row.label}</span>
+              <span className="text-sm">{t(row.labelKey)}</span>
               <Switch
                 checked={preferences[row.key]}
                 onCheckedChange={() => togglePreference(row.key)}
-                aria-label={row.label}
+                aria-label={t(row.labelKey)}
               />
             </div>
           ))}

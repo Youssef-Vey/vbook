@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { formatDistanceToNow } from "date-fns";
 import { CornerDownRight, Trash2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
 import { initials, type FeedComment } from "@/components/feed-types";
+import { useLocale } from "@/components/locale-provider";
+import { formatRelativeTime } from "@/lib/i18n/format";
 
 function CommentItem({
   comment,
@@ -22,40 +23,51 @@ function CommentItem({
   onReply: (parentId: string) => void;
   onDeleted: (id: string) => void;
 }) {
+  const { locale, t } = useLocale();
   const { toast } = useToast();
   const isOwn = comment.author.id === currentUserId;
 
   async function deleteComment() {
     const res = await fetch(`/api/comments/${comment.id}`, { method: "DELETE" });
     if (!res.ok) {
-      toast({ title: "Could not delete this comment", variant: "destructive" });
+      toast({ title: t("feed.deleteCommentFailed"), variant: "destructive" });
       return;
     }
     onDeleted(comment.id);
   }
 
   return (
-    <div className={depth > 0 ? "ml-4 border-l pl-3 sm:ml-8" : ""}>
+    <div className={depth > 0 ? "ms-4 border-s ps-3 sm:ms-8" : ""}>
       <div className="flex gap-2">
         <Avatar className="h-8 w-8">
-          <AvatarImage src={comment.author.avatarUrl ?? undefined} />
+          <AvatarImage
+            src={comment.author.avatarUrl ?? undefined}
+            alt={comment.author.name ?? comment.author.username}
+          />
           <AvatarFallback>{initials(comment.author)}</AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1 rounded-lg bg-muted px-3 py-2">
           <p className="text-xs font-semibold">
             {comment.author.name ?? comment.author.username}
-            <span className="ml-2 font-normal text-muted-foreground">
-              {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}
+            <span className="ms-2 font-normal text-muted-foreground">
+              {formatRelativeTime(comment.createdAt, locale)}
             </span>
           </p>
           <p className="whitespace-pre-wrap text-sm">{comment.content}</p>
         </div>
         <div className="flex flex-col">
           <Button variant="ghost" size="sm" onClick={() => onReply(comment.id)}>
-            <CornerDownRight /> Reply
+            <CornerDownRight className="rtl:-scale-x-100" /> {t("feed.reply")}
           </Button>
           {isOwn && (
-            <Button variant="ghost" size="sm" onClick={deleteComment} className="text-destructive">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={deleteComment}
+              className="text-destructive"
+              aria-label={t("feed.deleteComment")}
+              title={t("feed.deleteComment")}
+            >
               <Trash2 />
             </Button>
           )}
@@ -84,6 +96,7 @@ export function CommentThread({
   currentUserId: string;
   onCountChange?: (count: number) => void;
 }) {
+  const { t } = useLocale();
   const { toast } = useToast();
   const [comments, setComments] = useState<FeedComment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,11 +112,11 @@ export function CommentThread({
       const data = (await res.json()) as { comments: FeedComment[] };
       setComments(data.comments);
     } catch {
-      toast({ title: "Could not load comments", variant: "destructive" });
+      toast({ title: t("feed.loadCommentsFailed"), variant: "destructive" });
     } finally {
       setLoading(false);
     }
-  }, [postId, toast]);
+  }, [postId, toast, t]);
 
   useEffect(() => {
     void load();
@@ -141,7 +154,7 @@ export function CommentThread({
       setDraft("");
       setReplyTo(null);
     } catch {
-      toast({ title: "Could not post your comment", variant: "destructive" });
+      toast({ title: t("feed.postCommentFailed"), variant: "destructive" });
     } finally {
       setPosting(false);
     }
@@ -160,9 +173,9 @@ export function CommentThread({
   return (
     <div className="space-y-3 border-t pt-3">
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading comments…</p>
+        <p className="text-sm text-muted-foreground">{t("feed.loadingComments")}</p>
       ) : comments.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No comments yet. Be the first to reply.</p>
+        <p className="text-sm text-muted-foreground">{t("feed.noComments")}</p>
       ) : (
         comments.map((c) => (
           <CommentItem
@@ -178,20 +191,20 @@ export function CommentThread({
       <div className="space-y-2">
         {replyTo && (
           <p className="text-xs text-muted-foreground">
-            Replying to a comment ·{" "}
+            {t("feed.replyingTo")} ·{" "}
             <button className="underline" onClick={() => setReplyTo(null)}>
-              cancel reply
+              {t("feed.cancelReply")}
             </button>
           </p>
         )}
         <Textarea
-          placeholder="Write a comment…"
+          placeholder={t("feed.commentPlaceholder")}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           rows={2}
         />
         <Button size="sm" onClick={submit} disabled={posting || !draft.trim()}>
-          {replyTo ? "Reply" : "Comment"}
+          {replyTo ? t("feed.reply") : t("common.comment")}
         </Button>
       </div>
     </div>

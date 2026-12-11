@@ -13,6 +13,7 @@ import { SOCKET_EVENTS } from "@/lib/socket-events";
 import { cn } from "@/lib/utils";
 import { initials, type PublicUser } from "@/components/feed-types";
 import type { ConversationListItem, MessageItem } from "@/lib/messaging";
+import { useLocale } from "@/components/locale-provider";
 
 /**
  * /messages — conversation list + chat window.
@@ -27,6 +28,11 @@ import type { ConversationListItem, MessageItem } from "@/lib/messaging";
  */
 
 function MessagesPageInner() {
+  const { t } = useLocale();
+  // The socket effect below runs once; keep the translator in a ref so
+  // its fallback strings follow locale switches.
+  const tRef = useRef(t);
+  tRef.current = t;
   const router = useRouter();
   const searchParams = useSearchParams();
   const selectedId = searchParams.get("conversationId");
@@ -107,7 +113,7 @@ function MessagesPageInner() {
       setNewResults([]);
       return;
     }
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
         const res = await fetch(
           `/api/users?q=${encodeURIComponent(newQuery.trim())}&limit=8`,
@@ -118,7 +124,7 @@ function MessagesPageInner() {
         setNewResults([]);
       }
     }, 300);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [newQuery, myId]);
 
   async function startConversation(user: PublicUser) {
@@ -212,7 +218,7 @@ function MessagesPageInner() {
         if (payload.conversationId !== selectedIdRef.current) return;
         const conv = conversations.find((c) => c.id === payload.conversationId);
         const name =
-          conv?.otherUser?.name ?? conv?.otherUser?.username ?? "Someone";
+          conv?.otherUser?.name ?? conv?.otherUser?.username ?? tRef.current("messages.someone");
         setTypingNames((prev) => (prev.includes(name) ? prev : [...prev, name]));
       }
     );
@@ -222,7 +228,7 @@ function MessagesPageInner() {
         if (payload.conversationId !== selectedIdRef.current) return;
         const conv = conversations.find((c) => c.id === payload.conversationId);
         const name =
-          conv?.otherUser?.name ?? conv?.otherUser?.username ?? "Someone";
+          conv?.otherUser?.name ?? conv?.otherUser?.username ?? tRef.current("messages.someone");
         setTypingNames((prev) => prev.filter((n) => n !== name));
       }
     );
@@ -320,7 +326,7 @@ function MessagesPageInner() {
   }
 
   async function reportMessage(messageId: string) {
-    const reason = window.prompt("Why are you reporting this message?");
+    const reason = window.prompt(t("messages.reportPrompt"));
     if (!reason) return;
     await fetch(`/api/messages/${messageId}/report`, {
       method: "POST",
@@ -356,14 +362,14 @@ function MessagesPageInner() {
         )}
       >
         <div className="shrink-0 border-b px-4 py-3">
-          <h1 className="text-lg font-semibold">Messages</h1>
+          <h1 className="text-lg font-semibold">{t("common.messages")}</h1>
           {socketConnected && (
-            <p className="text-xs text-muted-foreground">● Live</p>
+            <p className="text-xs text-muted-foreground">{t("messages.live")}</p>
           )}
         </div>
         <div className="shrink-0 border-b px-3 py-2">
           <Input
-            placeholder="New message — search people…"
+            placeholder={t("messages.newMessagePlaceholder")}
             value={newQuery}
             onChange={(e) => setNewQuery(e.target.value)}
           />
@@ -373,7 +379,7 @@ function MessagesPageInner() {
                 <li key={u.id}>
                   <button
                     type="button"
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-accent"
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-accent"
                     onClick={() => void startConversation(u)}
                   >
                     <Avatar className="h-7 w-7">
@@ -383,7 +389,7 @@ function MessagesPageInner() {
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">
                       {u.name ?? u.username}
                     </span>
-                    <span className="truncate text-xs text-muted-foreground">
+                    <span dir="ltr" className="truncate text-xs text-muted-foreground">
                       @{u.username}
                     </span>
                   </button>
@@ -414,21 +420,21 @@ function MessagesPageInner() {
             <div className="flex items-center gap-2 border-b px-3 py-3 sm:px-4">
               <button
                 type="button"
-                aria-label="Back to conversations"
+                aria-label={t("messages.backToConversations")}
                 onClick={() => router.push("/messages")}
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-accent md:hidden"
               >
-                <ArrowLeft className="h-5 w-5" />
+                <ArrowLeft className="h-5 w-5 rtl:rotate-180" />
               </button>
               <div className="min-w-0">
                 <h2 className="truncate font-medium">
-                  {selected.otherUser?.name ?? selected.otherUser?.username ?? "Chat"}
+                  {selected.otherUser?.name ?? selected.otherUser?.username ?? t("messages.chat")}
                 </h2>
                 <p className="text-xs text-muted-foreground">
                   {selected.otherUser &&
                   effectiveOnlineIds.includes(selected.otherUser.id)
-                    ? "Online"
-                    : "Offline"}
+                    ? t("common.online")
+                    : t("common.offline")}
                 </p>
               </div>
             </div>
@@ -451,7 +457,7 @@ function MessagesPageInner() {
           </>
         ) : (
           <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-muted-foreground">
-            Select a conversation to start chatting.
+            {t("messages.selectConversation")}
           </div>
         )}
       </Card>
@@ -460,8 +466,11 @@ function MessagesPageInner() {
 }
 
 export default function MessagesPage() {
+  const { t } = useLocale();
   return (
-    <Suspense fallback={<p className="p-4 text-sm">Loading messages…</p>}>
+    <Suspense
+      fallback={<p className="p-4 text-sm">{t("messages.loadingMessages")}</p>}
+    >
       <MessagesPageInner />
     </Suspense>
   );

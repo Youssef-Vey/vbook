@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { getStoredTheme, toggleTheme, type Theme } from "@/lib/theme";
+import { useLocale } from "@/components/locale-provider";
 
 interface MeUser {
   name: string | null;
@@ -39,6 +40,7 @@ function initials(name: string | null, username: string): string {
  * Items: View profile, Settings, Dark/Light mode toggle, Log out.
  */
 export function UserMenu() {
+  const { t } = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const [me, setMe] = useState<MeUser | null>(null);
@@ -99,10 +101,10 @@ export function UserMenu() {
           variant="ghost"
           size="icon"
           className="rounded-full"
-          aria-label="Account menu"
+          aria-label={t("nav.accountMenu")}
         >
           <Avatar className="h-9 w-9">
-            <AvatarImage src={me?.avatarUrl ?? undefined} alt={me?.username ?? "You"} />
+            <AvatarImage src={me?.avatarUrl ?? undefined} alt={me?.username ?? t("common.you")} />
             <AvatarFallback>{initials(me?.name ?? null, me?.username ?? "")}</AvatarFallback>
           </Avatar>
         </Button>
@@ -111,15 +113,15 @@ export function UserMenu() {
         <DropdownMenuLabel className="p-0">
           <Link href={profileHref} className="flex items-center gap-3 rounded-md px-2 py-2 hover:bg-accent">
             <Avatar className="h-10 w-10">
-              <AvatarImage src={me?.avatarUrl ?? undefined} alt={me?.username ?? "You"} />
+              <AvatarImage src={me?.avatarUrl ?? undefined} alt={me?.username ?? t("common.you")} />
               <AvatarFallback>{initials(me?.name ?? null, me?.username ?? "")}</AvatarFallback>
             </Avatar>
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold">
-                {me?.name ?? me?.username ?? "Your profile"}
+                {me?.name ?? me?.username ?? t("nav.yourProfile")}
               </span>
               <span className="block truncate text-xs text-muted-foreground">
-                {me ? `@${me.username}` : "View your profile"}
+                {me ? <bdi dir="ltr">@{me.username}</bdi> : t("nav.viewYourProfile")}
               </span>
             </span>
           </Link>
@@ -127,18 +129,18 @@ export function UserMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href={profileHref}>
-            <User /> View profile
+            <User /> {t("common.viewProfile")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/settings">
-            <Settings /> Settings
+            <Settings /> {t("common.settings")}
           </Link>
         </DropdownMenuItem>
         {me?.role === "ADMIN" || me?.role === "SUPER_ADMIN" ? (
           <DropdownMenuItem asChild>
             <Link href="/admin">
-              <Shield /> Admin dashboard
+              <Shield /> {t("nav.adminDashboard")}
             </Link>
           </DropdownMenuItem>
         ) : null}
@@ -146,7 +148,7 @@ export function UserMenu() {
           onClick={() => setTheme(toggleTheme())}
         >
           {theme === "dark" ? <Sun /> : <Moon />}
-          {theme === "dark" ? "Light mode" : "Dark mode"}
+          {theme === "dark" ? t("nav.lightMode") : t("nav.darkMode")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
@@ -154,7 +156,8 @@ export function UserMenu() {
           disabled={loggingOut}
           className="text-destructive focus:text-destructive"
         >
-          <LogOut /> {loggingOut ? "Logging out…" : "Log out"}
+          <LogOut className="rtl:-scale-x-100" />{" "}
+          {loggingOut ? t("nav.loggingOut") : t("common.logOut")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

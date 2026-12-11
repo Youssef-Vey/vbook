@@ -11,6 +11,22 @@ import {
   Pagination,
   fmtDateTime,
 } from "@/app/(app)/admin/_components/shared";
+import { useLocale } from "@/components/locale-provider";
+import type { TranslationKey } from "@/lib/i18n/dictionaries";
+
+const STATUS_LABELS: Record<ReportStatus, TranslationKey> = {
+  PENDING: "admin.statusPending",
+  REVIEWED: "admin.statusReviewed",
+  RESOLVED: "admin.statusResolved",
+  DISMISSED: "admin.statusDismissed",
+};
+
+const TARGET_LABELS: Record<Report["targetType"], TranslationKey> = {
+  POST: "admin.targetPost",
+  COMMENT: "admin.targetComment",
+  USER: "admin.targetUser",
+  MESSAGE: "admin.targetMessage",
+};
 
 /**
  * Moderation queue — real data from GET /api/admin/reports.
@@ -69,6 +85,7 @@ function ReportCard({
   onChanged: () => void;
   onError: (msg: string) => void;
 }) {
+  const { locale, t } = useLocale();
   const [busy, setBusy] = useState(false);
   const [removeContent, setRemoveContent] = useState(false);
   const [note, setNote] = useState("");
@@ -85,7 +102,7 @@ function ReportCard({
       }),
     });
     if (res.ok) onChanged();
-    else onError(res.error ?? "Could not update report");
+    else onError(res.error ?? t("admin.couldNotUpdateReport"));
     setBusy(false);
   }
 
@@ -97,22 +114,31 @@ function ReportCard({
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={statusVariant(report.status)}>{report.status}</Badge>
-              <Badge variant="outline">{report.targetType}</Badge>
+              <Badge variant={statusVariant(report.status)}>{t(STATUS_LABELS[report.status])}</Badge>
+              <Badge variant="outline">{t(TARGET_LABELS[report.targetType])}</Badge>
               <span className="text-xs text-muted-foreground">
-                reported {fmtDateTime(report.createdAt)} by @{report.reporter.username}
+                {t("admin.reportedBy", {
+                  date: fmtDateTime(report.createdAt, locale),
+                  username: report.reporter.username,
+                })}
               </span>
             </div>
             <p className="mt-2 text-sm">
-              <span className="font-medium">Reason: </span>
+              <span className="font-medium">{t("admin.reason")} </span>
               {report.reason}
             </p>
           </div>
           {report.resolvedBy && (
             <p className="text-xs text-muted-foreground">
-              {report.status === "DISMISSED" ? "Dismissed" : "Resolved"} by @
-              {report.resolvedBy.username}
-              {report.resolvedAt ? ` · ${fmtDateTime(report.resolvedAt)}` : ""}
+              {t(
+                report.status === "DISMISSED"
+                  ? "admin.dismissedBy"
+                  : "admin.resolvedBy",
+                { username: report.resolvedBy.username }
+              )}
+              {report.resolvedAt
+                ? ` · ${fmtDateTime(report.resolvedAt, locale)}`
+                : ""}
             </p>
           )}
         </div>
@@ -121,16 +147,27 @@ function ReportCard({
           {report.targetPreview ? (
             <>
               <span className="font-medium">
-                {report.targetPreview.kind} by @{report.targetPreview.authorUsername}:{" "}
+                {t("admin.targetBy", {
+                  kind: TARGET_LABELS[
+                    report.targetPreview.kind as Report["targetType"]
+                  ]
+                    ? t(
+                        TARGET_LABELS[
+                          report.targetPreview.kind as Report["targetType"]
+                        ]
+                      )
+                    : report.targetPreview.kind,
+                  username: report.targetPreview.authorUsername,
+                })}{" "}
               </span>
               {report.targetPreview.snippet}
             </>
           ) : (
             <span className="text-muted-foreground">
-              Reported content no longer exists (already deleted).
+              {t("admin.contentGone")}
             </span>
           )}
-          <span className="block text-xs text-muted-foreground">Target id: {report.targetId}</span>
+          <span className="block text-xs text-muted-foreground">{t("admin.targetId", { id: report.targetId })}</span>
         </div>
 
         {isOpen && (
@@ -139,7 +176,7 @@ function ReportCard({
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Moderation note (optional, stored in the audit log)"
+              placeholder={t("admin.moderationNotePlaceholder")}
               maxLength={1000}
               className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
             />
@@ -150,14 +187,14 @@ function ReportCard({
                 onChange={(e) => setRemoveContent(e.target.checked)}
                 disabled={report.targetPreview === null}
               />
-              Remove reported content when resolving
+              {t("admin.removeWhenResolving")}{" "}
               {report.targetType === "USER"
-                ? " (bans the user — never deletes them)"
-                : " (deletes the post / comment / message)"}
+                ? t("admin.removeBansUser")
+                : t("admin.removeDeletesContent")}
             </label>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" disabled={busy} onClick={() => void decide("RESOLVED")}>
-                Resolve
+                {t("admin.resolve")}
               </Button>
               <Button
                 size="sm"
@@ -165,7 +202,7 @@ function ReportCard({
                 disabled={busy}
                 onClick={() => void decide("DISMISSED")}
               >
-                Dismiss
+                {t("admin.dismiss")}
               </Button>
               <Button
                 size="sm"
@@ -173,7 +210,7 @@ function ReportCard({
                 disabled={busy}
                 onClick={() => void decide("REVIEWED")}
               >
-                Mark reviewed
+                {t("admin.markReviewed")}
               </Button>
             </div>
           </div>
@@ -184,6 +221,7 @@ function ReportCard({
 }
 
 export default function AdminReportsClient() {
+  const { t } = useLocale();
   const [reports, setReports] = useState<Report[]>([]);
   const [pagination, setPagination] = useState({ page: 1, pageSize: 20, total: 0, totalPages: 1 });
   const [status, setStatus] = useState("PENDING");
@@ -210,11 +248,11 @@ export default function AdminReportsClient() {
         setReports(res.data.reports);
         setPagination(res.data.pagination);
       } else {
-        setError(res.error ?? "Could not load reports");
+        setError(res.error ?? t("admin.loadReportsError"));
       }
       setLoading(false);
     },
-    [status, targetType]
+    [status, targetType, t]
   );
 
   useEffect(() => {
@@ -227,40 +265,40 @@ export default function AdminReportsClient() {
 
       <div className="flex flex-wrap gap-3">
         <label className="flex items-center gap-2 text-sm">
-          Status
+          {t("admin.status")}
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
             className="h-10 rounded-md border border-input bg-background px-3 text-sm"
           >
-            <option value="">All</option>
-            <option value="PENDING">PENDING</option>
-            <option value="REVIEWED">REVIEWED</option>
-            <option value="RESOLVED">RESOLVED</option>
-            <option value="DISMISSED">DISMISSED</option>
+            <option value="">{t("admin.all")}</option>
+            <option value="PENDING">{t("admin.statusPending")}</option>
+            <option value="REVIEWED">{t("admin.statusReviewed")}</option>
+            <option value="RESOLVED">{t("admin.statusResolved")}</option>
+            <option value="DISMISSED">{t("admin.statusDismissed")}</option>
           </select>
         </label>
         <label className="flex items-center gap-2 text-sm">
-          Target
+          {t("admin.target")}
           <select
             value={targetType}
             onChange={(e) => setTargetType(e.target.value)}
             className="h-10 rounded-md border border-input bg-background px-3 text-sm"
           >
-            <option value="">All</option>
-            <option value="POST">POST</option>
-            <option value="COMMENT">COMMENT</option>
-            <option value="USER">USER</option>
-            <option value="MESSAGE">MESSAGE</option>
+            <option value="">{t("admin.all")}</option>
+            <option value="POST">{t("admin.targetPost")}</option>
+            <option value="COMMENT">{t("admin.targetComment")}</option>
+            <option value="USER">{t("admin.targetUser")}</option>
+            <option value="MESSAGE">{t("admin.targetMessage")}</option>
           </select>
         </label>
       </div>
 
       {loading ? (
-        <Loading label="Loading reports…" />
+        <Loading label={t("admin.loadingReports")} />
       ) : reports.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">
-          No reports match these filters.
+          {t("admin.noReportsMatch")}
         </p>
       ) : (
         <div className="space-y-4">
@@ -280,7 +318,14 @@ export default function AdminReportsClient() {
         totalPages={pagination.totalPages}
         onPage={(p) => void load(p)}
       />
-      <p className="text-xs text-muted-foreground">{pagination.total} reports total.</p>
+      <p className="text-xs text-muted-foreground">
+        {t(
+          pagination.total === 1
+            ? "admin.reportsFooterOne"
+            : "admin.reportsFooterOther",
+          { count: pagination.total }
+        )}
+      </p>
     </div>
   );
 }

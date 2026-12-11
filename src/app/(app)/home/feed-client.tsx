@@ -7,8 +7,10 @@ import { useToast } from "@/components/ui/use-toast";
 import { PostCard } from "@/components/post-card";
 import { PostComposer } from "@/components/post-composer";
 import type { FeedPost } from "@/components/feed-types";
+import { useLocale } from "@/components/locale-provider";
 
 export function FeedClient({ userId }: { userId: string }) {
+  const { t } = useLocale();
   const { toast } = useToast();
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -30,13 +32,13 @@ export function FeedClient({ userId }: { userId: string }) {
         setCursor(data.nextCursor);
         setHasMore(data.nextCursor !== null);
       } catch {
-        toast({ title: "Could not load the feed", variant: "destructive" });
+        toast({ title: t("feed.loadFailed"), variant: "destructive" });
       } finally {
         setLoading(false);
         setLoadingMore(false);
       }
     },
-    [toast],
+    [toast, t],
   );
 
   useEffect(() => {
@@ -71,7 +73,7 @@ export function FeedClient({ userId }: { userId: string }) {
         </div>
       ) : posts.length === 0 ? (
         <p className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">
-          Your feed is empty. Post something, or add friends and join groups to see more here.
+          {t("feed.empty")}
         </p>
       ) : (
         posts.map((post) => (
@@ -94,7 +96,7 @@ export function FeedClient({ userId }: { userId: string }) {
           onClick={() => load(cursor)}
           disabled={loadingMore}
         >
-          {loadingMore ? "Loading…" : "Load more"}
+          {loadingMore ? t("common.loading") : t("feed.loadMore")}
         </Button>
       )}
     </div>

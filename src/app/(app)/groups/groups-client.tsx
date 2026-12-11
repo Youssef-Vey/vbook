@@ -12,8 +12,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
 import { GroupCard } from "@/components/group-card";
 import type { GroupSummary } from "@/components/feed-types";
+import { useLocale } from "@/components/locale-provider";
 
 export function GroupsClient() {
+  const { t } = useLocale();
   const { toast } = useToast();
   const [all, setAll] = useState<GroupSummary[]>([]);
   const [mine, setMine] = useState<GroupSummary[]>([]);
@@ -36,11 +38,11 @@ export function GroupsClient() {
       setAll(allData.groups);
       setMine(mineData.groups);
     } catch {
-      toast({ title: "Could not load groups", variant: "destructive" });
+      toast({ title: t("groups.couldNotLoad"), variant: "destructive" });
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, t]);
 
   useEffect(() => {
     void load();
@@ -60,16 +62,16 @@ export function GroupsClient() {
         }),
       });
       const data = (await res.json()) as { group?: GroupSummary; error?: string };
-      if (!res.ok || !data.group) throw new Error(data.error ?? "create failed");
+      if (!res.ok || !data.group) throw new Error(data.error ?? t("groups.createFailed"));
       setName("");
       setDescription("");
       setPrivacy("PUBLIC");
       setAll((prev) => [data.group as GroupSummary, ...prev]);
       setMine((prev) => [data.group as GroupSummary, ...prev]);
-      toast({ title: `Group “${data.group.name}” created` });
+      toast({ title: t("groups.created", { name: data.group.name }) });
     } catch (e) {
       toast({
-        title: "Could not create the group",
+        title: t("groups.couldNotCreate"),
         description: e instanceof Error ? e.message : undefined,
         variant: "destructive",
       });
@@ -89,28 +91,28 @@ export function GroupsClient() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <h1 className="text-2xl font-bold">Groups</h1>
+      <h1 className="text-2xl font-bold">{t("common.groups")}</h1>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Create a group</CardTitle>
+          <CardTitle className="text-base">{t("groups.createTitle")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="space-y-1">
-            <Label htmlFor="group-name">Name</Label>
+            <Label htmlFor="group-name">{t("groups.nameLabel")}</Label>
             <Input
               id="group-name"
-              placeholder="e.g. Football Fans"
+              placeholder={t("groups.namePlaceholder")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={100}
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="group-desc">Description</Label>
+            <Label htmlFor="group-desc">{t("groups.descriptionLabel")}</Label>
             <Textarea
               id="group-desc"
-              placeholder="What is this group about?"
+              placeholder={t("groups.descriptionPlaceholder")}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
@@ -126,12 +128,12 @@ export function GroupsClient() {
                   variant={privacy === p ? "secondary" : "ghost"}
                   onClick={() => setPrivacy(p)}
                 >
-                  {p === "PUBLIC" ? "Public" : "Private"}
+                  {p === "PUBLIC" ? t("groups.public") : t("groups.private")}
                 </Button>
               ))}
             </div>
-            <Button className="ml-auto" onClick={createGroup} disabled={creating || !name.trim()}>
-              <Plus /> Create group
+            <Button className="ms-auto" onClick={createGroup} disabled={creating || !name.trim()}>
+              <Plus /> {t("groups.createGroup")}
             </Button>
           </div>
         </CardContent>
@@ -139,14 +141,14 @@ export function GroupsClient() {
 
       <Tabs defaultValue="all">
         <TabsList>
-          <TabsTrigger value="all">Discover</TabsTrigger>
-          <TabsTrigger value="mine">My groups ({mine.length})</TabsTrigger>
+          <TabsTrigger value="all">{t("groups.discover")}</TabsTrigger>
+          <TabsTrigger value="mine">{t("groups.myGroups", { count: mine.length })}</TabsTrigger>
         </TabsList>
         <TabsContent value="all" className="space-y-3">
           {loading ? (
             <Skeleton className="h-28 w-full" />
           ) : all.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No groups yet. Create the first one above.</p>
+            <p className="text-sm text-muted-foreground">{t("groups.noGroupsYet")}</p>
           ) : (
             all.map((g) => <GroupCard key={g.id} group={g} onChanged={updateGroup} />)
           )}
@@ -155,7 +157,7 @@ export function GroupsClient() {
           {loading ? (
             <Skeleton className="h-28 w-full" />
           ) : mine.length === 0 ? (
-            <p className="text-sm text-muted-foreground">You are not a member of any group yet.</p>
+            <p className="text-sm text-muted-foreground">{t("groups.notMemberYet")}</p>
           ) : (
             mine.map((g) => <GroupCard key={g.id} group={g} onChanged={updateGroup} />)
           )}

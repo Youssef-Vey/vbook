@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth";
+import { getTranslator } from "@/lib/i18n/server";
 import {
   BottomNavLinks,
   type BottomNavLinkDef,
@@ -15,25 +16,26 @@ import {
  */
 export async function BottomNav({ currentPath }: { currentPath?: string }) {
   const session = await auth();
+  const { t } = await getTranslator();
   const username = session?.user?.username;
   const links: BottomNavLinkDef[] = [
-    { href: "/home", label: "Home", icon: "home" },
-    { href: "/search", label: "Search", icon: "search" },
-    { href: "/friends", label: "Friends", icon: "friends" },
-    { href: "/groups", label: "Groups", icon: "groups" },
-    { href: "/messages", label: "Messages", icon: "messages" },
+    { href: "/home", label: t("common.home"), icon: "home" },
+    { href: "/search", label: t("common.search"), icon: "search" },
+    { href: "/friends", label: t("common.friends"), icon: "friends" },
+    { href: "/groups", label: t("common.groups"), icon: "groups" },
+    { href: "/messages", label: t("common.messages"), icon: "messages" },
     // Games takes the Alerts slot on mobile (7 items max at 390px); the
     // header bell already covers notifications with its badge.
-    { href: "/games", label: "Games", icon: "games" },
+    { href: "/games", label: t("common.games"), icon: "games" },
     {
       href: username ? `/profile/${username}` : "/login",
-      label: "Profile",
+      label: t("common.profile"),
       icon: "profile",
     },
   ];
   return (
     <nav
-      aria-label="Main navigation"
+      aria-label={t("nav.mainNavigation")}
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 md:hidden"
     >
       <BottomNavLinks links={links} currentPath={currentPath} />

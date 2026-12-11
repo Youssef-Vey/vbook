@@ -58,6 +58,10 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* Geist for Latin, Noto Sans Arabic for Arabic glyphs. */
+    font-family:
+      var(--font-geist-sans), var(--font-noto-sans-arabic), ui-sans-serif,
+      system-ui, sans-serif;
   }
 }
 

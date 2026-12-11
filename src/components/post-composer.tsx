@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
 import type { FeedPost } from "@/components/feed-types";
+import { useLocale } from "@/components/locale-provider";
 
 type MediaDraft = { url: string; type: "IMAGE" | "VIDEO" };
 
@@ -18,6 +19,7 @@ export function PostComposer({
   groupId?: string;
   onPosted?: (post: FeedPost) => void;
 }) {
+  const { t } = useLocale();
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const [content, setContent] = useState("");
@@ -35,13 +37,13 @@ export function PostComposer({
       const res = await fetch("/api/upload", { method: "POST", body: form });
       const data = (await res.json()) as { url?: string; kind?: "IMAGE" | "VIDEO"; error?: string };
       if (!res.ok || !data.url) {
-        throw new Error(data.error ?? "upload failed");
+        throw new Error(data.error ?? t("feed.uploadFailedDetail"));
       }
       const url = data.url;
       setMedia((m) => [...m, { url, type: data.kind ?? "IMAGE" }]);
     } catch (e) {
       toast({
-        title: "Upload failed",
+        title: t("feed.uploadFailed"),
         description: e instanceof Error ? e.message : undefined,
         variant: "destructive",
       });
@@ -66,16 +68,17 @@ export function PostComposer({
         }),
       });
       const data = (await res.json()) as { post?: FeedPost; error?: string };
-      if (!res.ok || !data.post) throw new Error(data.error ?? "post failed");
+      if (!res.ok || !data.post)
+        throw new Error(data.error ?? t("feed.postFailedDetail"));
       setContent("");
       setLinkUrl("");
       setShowLink(false);
       setMedia([]);
       onPosted?.(data.post);
-      toast({ title: "Posted" });
+      toast({ title: t("feed.posted") });
     } catch (e) {
       toast({
-        title: "Could not publish your post",
+        title: t("feed.postFailed"),
         description: e instanceof Error ? e.message : undefined,
         variant: "destructive",
       });
@@ -88,7 +91,9 @@ export function PostComposer({
     <Card className="overflow-hidden">
       <CardContent className="space-y-3 pt-6">
         <Textarea
-          placeholder={groupId ? "Share something with this group…" : "What's on your mind?"}
+          placeholder={
+            groupId ? t("feed.composerGroupPlaceholder") : t("feed.composerPlaceholder")
+          }
           value={content}
           onChange={(e) => setContent(e.target.value)}
           rows={3}
@@ -97,6 +102,7 @@ export function PostComposer({
         />
         {showLink && (
           <Input
+            dir="ltr"
             placeholder="https://example.com/link"
             value={linkUrl}
             onChange={(e) => setLinkUrl(e.target.value)}
@@ -114,8 +120,8 @@ export function PostComposer({
                 )}
                 <button
                   type="button"
-                  aria-label="Remove media"
-                  className="absolute -right-1 -top-1 rounded-full bg-background p-0.5 shadow"
+                  aria-label={t("feed.removeMedia")}
+                  className="absolute -end-1 -top-1 rounded-full bg-background p-0.5 shadow"
                   onClick={() => setMedia((list) => list.filter((_, j) => j !== i))}
                 >
                   <X className="size-3" />
@@ -143,17 +149,17 @@ export function PostComposer({
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
           >
-            <ImagePlus /> {uploading ? "Uploading…" : "Photo / video"}
+            <ImagePlus /> {uploading ? t("feed.uploading") : t("feed.photoVideo")}
           </Button>
           <Button variant="ghost" size="sm" className="rounded-full" onClick={() => setShowLink((v) => !v)}>
-            <Link2 /> Link
+            <Link2 /> {t("feed.link")}
           </Button>
           <Button
-            className="ml-auto rounded-full"
+            className="ms-auto rounded-full"
             onClick={submit}
             disabled={posting || !content.trim()}
           >
-            Post
+            {t("common.post")}
           </Button>
         </div>
       </CardContent>

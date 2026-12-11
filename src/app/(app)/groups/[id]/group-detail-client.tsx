@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { formatDistanceToNow } from "date-fns";
 import { Crown, Lock, Shield, Trash2, Users } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +12,8 @@ import { useToast } from "@/components/ui/use-toast";
 import { PostCard } from "@/components/post-card";
 import { PostComposer } from "@/components/post-composer";
 import { initials, type FeedPost, type GroupSummary, type PublicUser } from "@/components/feed-types";
+import { useLocale } from "@/components/locale-provider";
+import { formatRelativeTime } from "@/lib/i18n/format";
 
 type GroupMember = {
   user: PublicUser;
@@ -26,6 +27,7 @@ type GroupDetail = GroupSummary & {
 };
 
 export function GroupDetailClient({ groupId, userId }: { groupId: string; userId: string }) {
+  const { locale, t } = useLocale();
   const { toast } = useToast();
   const [group, setGroup] = useState<GroupDetail | null>(null);
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -49,12 +51,12 @@ export function GroupDetailClient({ groupId, userId }: { groupId: string; userId
         setCursor(data.nextCursor);
         setHasMore(data.nextCursor !== null);
       } catch {
-        toast({ title: "Could not load group posts", variant: "destructive" });
+        toast({ title: t("groups.couldNotLoadPosts"), variant: "destructive" });
       } finally {
         setLoadingMore(false);
       }
     },
-    [groupId, toast],
+    [groupId, toast, t],
   );
 
   const load = useCallback(async () => {
@@ -66,11 +68,11 @@ export function GroupDetailClient({ groupId, userId }: { groupId: string; userId
       setGroup(data.group);
       await loadPosts(null);
     } catch {
-      toast({ title: "Could not load this group", variant: "destructive" });
+      toast({ title: t("groups.couldNotLoadGroup"), variant: "destructive" });
     } finally {
       setLoading(false);
     }
-  }, [groupId, loadPosts, toast]);
+  }, [groupId, loadPosts, toast, t]);
 
   useEffect(() => {
     void load();
@@ -81,11 +83,11 @@ export function GroupDetailClient({ groupId, userId }: { groupId: string; userId
     try {
       const res = await fetch(`/api/groups/${groupId}/join`, { method: "POST" });
       const data = (await res.json()) as { joined?: boolean; error?: string };
-      if (!res.ok) throw new Error(data.error ?? "join failed");
+      if (!res.ok) throw new Error(data.error ?? t("groups.joinFailed"));
       await load();
     } catch (e) {
       toast({
-        title: "Could not update membership",
+        title: t("groups.couldNotUpdateMembership"),
         description: e instanceof Error ? e.message : undefined,
         variant: "destructive",
       });
@@ -101,7 +103,7 @@ export function GroupDetailClient({ groupId, userId }: { groupId: string; userId
       body: JSON.stringify({ role }),
     });
     if (!res.ok) {
-      toast({ title: "Could not change member role", variant: "destructive" });
+      toast({ title: t("groups.couldNotChangeRole"), variant: "destructive" });
       return;
     }
     setGroup((g) =>
@@ -112,10 +114,10 @@ export function GroupDetailClient({ groupId, userId }: { groupId: string; userId
   }
 
   async function removeMember(memberUserId: string) {
-    if (!window.confirm("Remove this member from the group?")) return;
+    if (!window.confirm(t("groups.removeMemberConfirm"))) return;
     const res = await fetch(`/api/groups/${groupId}/members/${memberUserId}`, { method: "DELETE" });
     if (!res.ok) {
-      toast({ title: "Could not remove member", variant: "destructive" });
+      toast({ title: t("groups.couldNotRemoveMember"), variant: "destructive" });
       return;
     }
     setGroup((g) =>
@@ -134,7 +136,7 @@ export function GroupDetailClient({ groupId, userId }: { groupId: string; userId
   if (!group) {
     return (
       <p className="mx-auto max-w-3xl text-center text-sm text-muted-foreground">
-        This group could not be found, or it is private and you are not a member.
+        {t("groups.notFound")}
       </p>
     );
   }
@@ -151,25 +153,35 @@ export function GroupDetailClient({ groupId, userId }: { groupId: string; userId
               <CardTitle className="flex flex-wrap items-center gap-2 break-words text-xl">
                 {group.name}
                 {group.privacy === "PRIVATE" ? (
-                  <Badge variant="secondary"><Lock className="mr-1 size-3" /> Private</Badge>
+                  <Badge variant="secondary"><Lock className="me-1 size-3" /> {t("groups.private")}</Badge>
                 ) : (
-                  <Badge variant="outline">Public</Badge>
+                  <Badge variant="outline">{t("groups.public")}</Badge>
                 )}
               </CardTitle>
               {group.description && (
                 <p className="mt-1 text-sm text-muted-foreground">{group.description}</p>
               )}
-              <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
-                <Users className="size-3" /> {group.memberCount} members · {group.postCount} posts · created{" "}
-                {formatDistanceToNow(new Date(group.createdAt), { addSuffix: true })} by{" "}
-                {group.creator.name ?? group.creator.username}
+              <p className="mt-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                <Users className="size-3" />{" "}
+                {t(group.memberCount === 1 ? "groups.membersOne" : "groups.membersOther", {
+                  count: group.memberCount,
+                })}{" "}
+                ·{" "}
+                {t(group.postCount === 1 ? "groups.postsOne" : "groups.postsOther", {
+                  count: group.postCount,
+                })}{" "}
+                ·{" "}
+                {t("groups.createdBy", {
+                  time: formatRelativeTime(group.createdAt, locale),
+                  name: group.creator.name ?? group.creator.username,
+                })}
               </p>
             </div>
             {isAdmin ? (
-              <Badge className="shrink-0"><Shield className="mr-1 size-3" /> Admin</Badge>
+              <Badge className="shrink-0"><Shield className="me-1 size-3" /> {t("groups.admin")}</Badge>
             ) : (
               <Button onClick={toggleJoin} disabled={busy} variant={isMember ? "outline" : "default"} className="shrink-0">
-                {isMember ? "Leave group" : "Join group"}
+                {isMember ? t("groups.leaveGroup") : t("groups.joinGroup")}
               </Button>
             )}
           </div>
@@ -187,7 +199,7 @@ export function GroupDetailClient({ groupId, userId }: { groupId: string; userId
         <div className="space-y-4">
           {posts.length === 0 ? (
             <p className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">
-              No posts in this group yet.
+              {t("groups.noPostsYet")}
             </p>
           ) : (
             posts.map((post) => (
@@ -204,14 +216,14 @@ export function GroupDetailClient({ groupId, userId }: { groupId: string; userId
           )}
           {hasMore && posts.length > 0 && (
             <Button variant="outline" className="w-full" onClick={() => loadPosts(cursor)} disabled={loadingMore}>
-              {loadingMore ? "Loading…" : "Load more"}
+              {loadingMore ? t("common.loading") : t("groups.loadMore")}
             </Button>
           )}
         </div>
 
         <Card className="h-fit">
           <CardHeader>
-            <CardTitle className="text-base">Members ({group.members.length})</CardTitle>
+            <CardTitle className="text-base">{t("groups.membersTitle", { count: group.members.length })}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {group.members.map((m) => (
@@ -226,21 +238,21 @@ export function GroupDetailClient({ groupId, userId }: { groupId: string; userId
                       {m.user.name ?? m.user.username}
                     </Link>
                     {m.user.id === group.creatorId && (
-                      <Crown className="ml-1 inline size-3 text-amber-500" />
+                      <Crown aria-label={t("groups.creator")} className="ms-1 inline size-3 text-amber-500" />
                     )}
                   </p>
-                  <p className="text-xs text-muted-foreground">@{m.user.username}</p>
+                  <p className="text-xs text-muted-foreground"><span dir="ltr">@{m.user.username}</span></p>
                 </div>
                 {m.role === "ADMIN" ? (
-                  <Badge variant="secondary">Admin</Badge>
+                  <Badge variant="secondary">{t("groups.admin")}</Badge>
                 ) : (
                   isAdmin &&
                   m.user.id !== group.creatorId && (
                     <div className="flex gap-1">
                       <Button size="sm" variant="ghost" onClick={() => changeRole(m.user.id, "ADMIN")}>
-                        Make admin
+                        {t("groups.makeAdmin")}
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => removeMember(m.user.id)}>
+                      <Button size="sm" variant="ghost" aria-label={t("groups.removeMember")} title={t("groups.removeMember")} onClick={() => removeMember(m.user.id)}>
                         <Trash2 className="size-3" />
                       </Button>
                     </div>

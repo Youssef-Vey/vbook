@@ -11,6 +11,7 @@ import {
   Pagination,
   fmtDateTime,
 } from "@/app/(app)/admin/_components/shared";
+import { useLocale } from "@/components/locale-provider";
 
 /**
  * Audit log table — real data from GET /api/admin/audit-logs.
@@ -35,6 +36,7 @@ interface AuditResponse {
 }
 
 export default function AdminAuditClient() {
+  const { locale, t } = useLocale();
   const [logs, setLogs] = useState<AuditRow[]>([]);
   const [pagination, setPagination] = useState({ page: 1, pageSize: 20, total: 0, totalPages: 1 });
   const [action, setAction] = useState("");
@@ -54,11 +56,11 @@ export default function AdminAuditClient() {
         setLogs(res.data.logs);
         setPagination(res.data.pagination);
       } else {
-        setError(res.error ?? "Could not load audit log");
+        setError(res.error ?? t("admin.loadAuditError"));
       }
       setLoading(false);
     },
-    [action, actorId]
+    [action, actorId, t]
   );
 
   useEffect(() => {
@@ -73,7 +75,7 @@ export default function AdminAuditClient() {
         <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-end">
           <div className="min-w-52 flex-1">
             <label htmlFor="action-filter" className="mb-1 block text-xs font-medium">
-              Filter by action (e.g. USER_BANNED)
+              {t("admin.filterByAction")}
             </label>
             <Input
               id="action-filter"
@@ -87,7 +89,7 @@ export default function AdminAuditClient() {
           </div>
           <div className="min-w-52 flex-1">
             <label htmlFor="actor-filter" className="mb-1 block text-xs font-medium">
-              Filter by actor id
+              {t("admin.filterByActorId")}
             </label>
             <Input
               id="actor-filter"
@@ -96,40 +98,40 @@ export default function AdminAuditClient() {
               onKeyDown={(e) => {
                 if (e.key === "Enter") void load(1);
               }}
-              placeholder="user id (cuid)"
+              placeholder={t("admin.actorIdPlaceholder")}
             />
           </div>
-          <Button onClick={() => void load(1)}>Filter</Button>
+          <Button onClick={() => void load(1)}>{t("admin.filter")}</Button>
         </CardContent>
       </Card>
 
       {loading ? (
-        <Loading label="Loading audit log…" />
+        <Loading label={t("admin.loadingAudit")} />
       ) : logs.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">
-          No audit entries match these filters.
+          {t("admin.noAuditMatch")}
         </p>
       ) : (
         <Card>
           <CardContent className="overflow-x-auto p-0">
             <table className="w-full min-w-[760px] text-sm">
               <thead>
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="px-4 py-3 font-medium">When</th>
-                  <th className="px-4 py-3 font-medium">Actor</th>
-                  <th className="px-4 py-3 font-medium">Action</th>
-                  <th className="px-4 py-3 font-medium">Target</th>
-                  <th className="px-4 py-3 font-medium">Details</th>
+                <tr className="border-b text-start text-muted-foreground">
+                  <th className="px-4 py-3 font-medium">{t("admin.when")}</th>
+                  <th className="px-4 py-3 font-medium">{t("admin.actor")}</th>
+                  <th className="px-4 py-3 font-medium">{t("admin.action")}</th>
+                  <th className="px-4 py-3 font-medium">{t("admin.target")}</th>
+                  <th className="px-4 py-3 font-medium">{t("admin.details")}</th>
                 </tr>
               </thead>
               <tbody>
                 {logs.map((l) => (
                   <tr key={l.id} className="border-b align-top last:border-0">
-                    <td className="whitespace-nowrap px-4 py-3 text-xs">{fmtDateTime(l.createdAt)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-xs">{fmtDateTime(l.createdAt, locale)}</td>
                     <td className="px-4 py-3">
-                      {l.actor ? `@${l.actor.username}` : "system"}
+                      {l.actor ? `@${l.actor.username}` : t("admin.system")}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs">{l.action}</td>
+                    <td className="px-4 py-3 font-mono text-xs" dir="ltr">{l.action}</td>
                     <td className="px-4 py-3 text-xs">
                       {l.targetType ? `${l.targetType}:${l.targetId ?? ""}` : "—"}
                     </td>
@@ -156,7 +158,10 @@ export default function AdminAuditClient() {
         onPage={(p) => void load(p)}
       />
       <p className="text-xs text-muted-foreground">
-        {pagination.total} audit entries · Append-only: entries are never edited or deleted.
+        {t(
+          pagination.total === 1 ? "admin.auditFooterOne" : "admin.auditFooterOther",
+          { count: pagination.total }
+        )}
       </p>
     </div>
   );

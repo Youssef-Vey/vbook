@@ -9,6 +9,7 @@ import {
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/logo";
+import { getTranslator } from "@/lib/i18n/server";
 
 /**
  * Landing page for VeeBook.
@@ -16,53 +17,43 @@ import { Logo } from "@/components/logo";
  * 3-step "how it works" — links to /login and /register.
  */
 
-const FEATURES = [
-  {
-    icon: Newspaper,
-    title: "Feed",
-    description: "Share posts, photos and updates with your whole school.",
-  },
-  {
-    icon: Users,
-    title: "Friends",
-    description: "Add classmates, follow their posts and grow your circle.",
-  },
-  {
-    icon: UsersRound,
-    title: "Groups",
-    description: "Join groups for your branch, your class or your hobbies.",
-  },
-  {
-    icon: MessageCircle,
-    title: "Messaging",
-    description: "Chat one-to-one with friends, right inside VeeBook.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Admin approval",
-    description: "Every account is approved by an admin — no strangers.",
-  },
-];
+export default async function Home() {
+  const { t } = await getTranslator();
 
-const STEPS = [
-  {
-    n: "1",
-    title: "Register",
-    description: "Sign up with your email and your branch.",
-  },
-  {
-    n: "2",
-    title: "Admin approves",
-    description: "An admin reviews your account and approves it.",
-  },
-  {
-    n: "3",
-    title: "Connect",
-    description: "Post, join groups and message your classmates.",
-  },
-];
+  const FEATURES = [
+    {
+      icon: Newspaper,
+      title: t("landing.featureFeedTitle"),
+      description: t("landing.featureFeedDesc"),
+    },
+    {
+      icon: Users,
+      title: t("common.friends"),
+      description: t("landing.featureFriendsDesc"),
+    },
+    {
+      icon: UsersRound,
+      title: t("common.groups"),
+      description: t("landing.featureGroupsDesc"),
+    },
+    {
+      icon: MessageCircle,
+      title: t("landing.featureMessagingTitle"),
+      description: t("landing.featureMessagingDesc"),
+    },
+    {
+      icon: ShieldCheck,
+      title: t("landing.featureAdminTitle"),
+      description: t("landing.featureAdminDesc"),
+    },
+  ];
 
-export default function Home() {
+  const STEPS = [
+    { n: "1", title: t("landing.step1Title"), description: t("landing.step1Desc") },
+    { n: "2", title: t("landing.step2Title"), description: t("landing.step2Desc") },
+    { n: "3", title: t("landing.step3Title"), description: t("landing.step3Desc") },
+  ];
+
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden">
       <SiteHeader />
@@ -74,11 +65,11 @@ export default function Home() {
         />
         <div
           aria-hidden="true"
-          className="animate-blob pointer-events-none absolute -left-24 top-24 -z-10 h-72 w-72 rounded-full bg-blue-400/25 blur-3xl dark:bg-blue-500/20"
+          className="animate-blob pointer-events-none absolute -start-24 top-24 -z-10 h-72 w-72 rounded-full bg-blue-400/25 blur-3xl dark:bg-blue-500/20"
         />
         <div
           aria-hidden="true"
-          className="animate-blob pointer-events-none absolute -right-24 top-64 -z-10 h-72 w-72 rounded-full bg-violet-400/25 blur-3xl dark:bg-violet-500/20"
+          className="animate-blob pointer-events-none absolute -end-24 top-64 -z-10 h-72 w-72 rounded-full bg-violet-400/25 blur-3xl dark:bg-violet-500/20"
           style={{ animationDelay: "-7s" }}
         />
 
@@ -91,42 +82,40 @@ export default function Home() {
             className="animate-fade-up mt-6 text-4xl font-bold tracking-tight sm:text-6xl"
             style={{ animationDelay: "0.08s" }}
           >
-            <span className="bg-gradient-to-r from-blue-600 via-blue-500 to-violet-600 bg-clip-text text-transparent dark:from-blue-400 dark:via-blue-300 dark:to-violet-400">
+            <span className="bg-gradient-to-r rtl:bg-gradient-to-l from-blue-600 via-blue-500 to-violet-600 bg-clip-text text-transparent dark:from-blue-400 dark:via-blue-300 dark:to-violet-400">
               VeeBook
             </span>{" "}
-            — the social network for your school
+            {t("landing.heroTitleSuffix")}
           </h1>
           <p
             className="animate-fade-up mt-4 max-w-xl text-lg text-muted-foreground"
             style={{ animationDelay: "0.16s" }}
           >
-            Connect with classmates, share posts, join groups, and message
-            friends — all in one place built for schools.
+            {t("landing.heroSubtitle")}
           </p>
           <div
             className="animate-fade-up mt-8 flex flex-col gap-3 sm:flex-row"
             style={{ animationDelay: "0.24s" }}
           >
             <Button asChild size="lg">
-              <Link href="/register">Get started</Link>
+              <Link href="/register">{t("landing.getStarted")}</Link>
             </Button>
             <Button asChild size="lg" variant="outline">
-              <Link href="/login">Log in</Link>
+              <Link href="/login">{t("common.logIn")}</Link>
             </Button>
           </div>
           <p
             className="animate-fade-up mt-6 text-sm text-muted-foreground"
             style={{ animationDelay: "0.32s" }}
           >
-            Free for your whole school — register with your email and the
-            admin approves your account.
+            {t("landing.heroNote")}
           </p>
         </section>
 
         {/* Features */}
         <section className="mx-auto max-w-5xl px-4 pb-16">
           <h2 className="animate-fade-up text-center text-2xl font-bold tracking-tight sm:text-3xl">
-            Everything your school needs
+            {t("landing.featuresTitle")}
           </h2>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((feature, i) => (
@@ -150,7 +139,7 @@ export default function Home() {
         {/* How it works */}
         <section className="mx-auto max-w-5xl px-4 pb-20">
           <h2 className="animate-fade-up text-center text-2xl font-bold tracking-tight sm:text-3xl">
-            How it works
+            {t("landing.howTitle")}
           </h2>
           <div className="mt-8 grid gap-4 sm:grid-cols-3">
             {STEPS.map((step, i) => (
@@ -172,7 +161,7 @@ export default function Home() {
         </section>
       </main>
       <footer className="border-t py-6 text-center text-sm text-muted-foreground">
-        VeeBook — the social network for your school
+        {t("common.tagline")}
       </footer>
     </div>
   );

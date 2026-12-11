@@ -7,6 +7,7 @@ import { ProfileCard } from "@/components/profile-card";
 import { ProfileActions } from "@/components/profile-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { ProfilePosts } from "./profile-posts";
+import { getTranslator } from "@/lib/i18n/server";
 
 /**
  * GET /profile/[username] — profile page.
@@ -28,6 +29,7 @@ export default async function ProfilePage({
   const session = await auth();
   const viewerId = session?.user?.id ?? null;
   if (!viewerId) redirect("/login");
+  const { t } = await getTranslator();
 
   const user = await db.user.findUnique({
     where: { username },
@@ -44,7 +46,7 @@ export default async function ProfilePage({
       <div className="mx-auto max-w-2xl">
         <Card>
           <CardContent className="py-10 text-center text-muted-foreground">
-            This profile isn&apos;t available.
+            {t("profile.notAvailable")}
           </CardContent>
         </Card>
       </div>
@@ -109,13 +111,13 @@ export default async function ProfilePage({
         <Card>
           <CardContent className="py-10 text-center text-muted-foreground">
             {user.privacy === "PRIVATE"
-              ? "This profile is private."
-              : "Only friends can see this user's posts."}
+              ? t("profile.privateProfile")
+              : t("profile.friendsOnlyPosts")}
           </CardContent>
         </Card>
       ) : (
-        <section aria-label="Posts" className="space-y-4">
-          <h2 className="text-lg font-semibold">Posts</h2>
+        <section aria-label={t("profile.posts")} className="space-y-4">
+          <h2 className="text-lg font-semibold">{t("profile.posts")}</h2>
           <ProfilePosts posts={posts} currentUserId={viewerId} isOwn={isOwn} />
         </section>
       )}

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/locale-provider";
+import type { TranslationKey } from "@/lib/i18n/dictionaries";
 import { MatchScore } from "./board-games";
 import type {
   PublicGamePlayer,
@@ -10,10 +12,10 @@ import type {
   RpsPublicState,
 } from "@/lib/games/types";
 
-const PICKS: { pick: RpsPick; emoji: string; label: string }[] = [
-  { pick: "rock", emoji: "✊", label: "Rock" },
-  { pick: "paper", emoji: "✋", label: "Paper" },
-  { pick: "scissors", emoji: "✌️", label: "Scissors" },
+const PICKS: { pick: RpsPick; emoji: string; labelKey: TranslationKey }[] = [
+  { pick: "rock", emoji: "✊", labelKey: "games.rock" },
+  { pick: "paper", emoji: "✋", labelKey: "games.paper" },
+  { pick: "scissors", emoji: "✌️", labelKey: "games.scissors" },
 ];
 
 function pickEmoji(pick: RpsPick | null): string {
@@ -35,6 +37,7 @@ export function RpsGame({
   busy: boolean;
   onPick: (pick: RpsPick) => void;
 }) {
+  const { t } = useLocale();
   const opponent = players.find((p) => p.userId !== meId);
   const [offset] = useState(() => serverNow - Date.now());
   const [now, setNow] = useState(() => Date.now());
@@ -59,21 +62,24 @@ export function RpsGame({
         wins={state.wins}
         meId={meId}
         round={state.round}
-        targetLabel="Best of 5"
+        targetLabel={t("games.rpsTarget")}
       />
 
       {last && !state.matchWinnerId && (
         <div className="rounded-lg border bg-muted/40 px-3 py-2 text-center text-sm">
           <p className="text-2xl">
-            {pickEmoji(lastMine)} vs {pickEmoji(lastTheirs)}
+            {pickEmoji(lastMine)} {t("games.versus")} {pickEmoji(lastTheirs)}
           </p>
           <p className="font-medium">
             {last.winnerId === null
-              ? `Round ${last.round}: draw — replay!`
+              ? t("games.rpsRoundDraw", { round: last.round })
               : last.winnerId === meId
-                ? `Round ${last.round}: you win! 🎉`
-                : `Round ${last.round}: ${opponent?.name ?? opponent?.username} wins.`}
-            {last.timedOut ? " (timeout)" : ""}
+                ? t("games.rpsRoundYouWin", { round: last.round })
+                : t("games.rpsRoundNameWins", {
+                    round: last.round,
+                    name: opponent?.name ?? opponent?.username ?? "",
+                  })}
+            {last.timedOut ? t("games.timeoutSuffix") : ""}
           </p>
         </div>
       )}
@@ -83,20 +89,25 @@ export function RpsGame({
           <p className="text-center font-medium">
             {state.myPick
               ? state.opponentPicked
-                ? "Revealing…"
-                : `You picked ${pickEmoji(state.myPick)} — waiting for ${opponent?.name ?? opponent?.username}…`
+                ? t("games.revealing")
+                : t("games.youPickedWaiting", {
+                    emoji: pickEmoji(state.myPick),
+                    name: opponent?.name ?? opponent?.username ?? "",
+                  })
               : state.opponentPicked
-                ? `${opponent?.name ?? opponent?.username} has picked — your turn!`
-                : "Pick one — in secret!"}
+                ? t("games.namePickedYourTurn", {
+                    name: opponent?.name ?? opponent?.username ?? "",
+                  })
+                : t("games.pickSecret")}
           </p>
           {secondsLeft !== null && (
             <p className="flex items-center justify-center gap-1 text-sm font-semibold tabular-nums text-destructive">
-              <Clock className="h-4 w-4" /> {secondsLeft}s to pick or lose the
-              round
+              <Clock className="h-4 w-4" />{" "}
+              {t("games.pickCountdown", { seconds: secondsLeft })}
             </p>
           )}
           <div className="mx-auto grid w-full max-w-sm grid-cols-3 gap-2">
-            {PICKS.map(({ pick, emoji, label }) => (
+            {PICKS.map(({ pick, emoji, labelKey }) => (
               <button
                 key={pick}
                 type="button"
@@ -110,7 +121,7 @@ export function RpsGame({
                 )}
               >
                 <span className="text-4xl">{emoji}</span>
-                <span className="text-sm font-medium">{label}</span>
+                <span className="text-sm font-medium">{t(labelKey)}</span>
               </button>
             ))}
           </div>

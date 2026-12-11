@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PostCard } from "@/components/post-card";
 import { PostComposer } from "@/components/post-composer";
 import type { FeedPost } from "@/components/feed-types";
+import { useLocale } from "@/components/locale-provider";
 
 /**
  * The interactive posts section of a profile page: the same PostCard the
@@ -20,6 +21,7 @@ export function ProfilePosts({
   currentUserId: string;
   isOwn: boolean;
 }) {
+  const { t } = useLocale();
   const [posts, setPosts] = useState(initialPosts);
 
   return (
@@ -30,7 +32,7 @@ export function ProfilePosts({
       {posts.length === 0 ? (
         <Card>
           <CardContent className="py-10 text-center text-muted-foreground">
-            {isOwn ? "You haven't posted anything yet." : "No posts yet."}
+            {isOwn ? t("profile.noPostsOwn") : t("profile.noPosts")}
           </CardContent>
         </Card>
       ) : (

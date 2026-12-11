@@ -11,10 +11,12 @@ import { GroupCard } from "@/components/group-card";
 import { FriendSuggestionCard } from "@/components/friend-request-card";
 import { PostCard } from "@/components/post-card";
 import { type FeedPost, type GroupSummary, type PublicUser } from "@/components/feed-types";
+import { useLocale } from "@/components/locale-provider";
 
 type SearchType = "users" | "posts" | "groups";
 
 export function SearchClient({ userId }: { userId: string }) {
+  const { t } = useLocale();
   const searchParams = useSearchParams();
   // The header search box (and shared links) pass the query as ?q=…
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
@@ -72,12 +74,12 @@ export function SearchClient({ userId }: { userId: string }) {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <h1 className="text-2xl font-bold">Search</h1>
+      <h1 className="text-2xl font-bold">{t("common.search")}</h1>
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          className="pl-9"
-          placeholder="Search people, posts, groups…"
+          className="ps-9"
+          placeholder={t("search.placeholder")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           autoFocus
@@ -86,22 +88,22 @@ export function SearchClient({ userId }: { userId: string }) {
 
       <Tabs value={type} onValueChange={(v) => setType(v as SearchType)}>
         <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="users" className="px-1 text-xs sm:px-3 sm:text-sm">People</TabsTrigger>
-          <TabsTrigger value="posts" className="px-1 text-xs sm:px-3 sm:text-sm">Posts</TabsTrigger>
-          <TabsTrigger value="groups" className="px-1 text-xs sm:px-3 sm:text-sm">Groups</TabsTrigger>
+          <TabsTrigger value="users" className="px-1 text-xs sm:px-3 sm:text-sm">{t("search.people")}</TabsTrigger>
+          <TabsTrigger value="posts" className="px-1 text-xs sm:px-3 sm:text-sm">{t("search.posts")}</TabsTrigger>
+          <TabsTrigger value="groups" className="px-1 text-xs sm:px-3 sm:text-sm">{t("common.groups")}</TabsTrigger>
         </TabsList>
       </Tabs>
 
       {!debounced ? (
         <p className="text-sm text-muted-foreground">
-          Try a classmate&apos;s name, a word from a post, or a group name.
+          {t("search.hint")}
         </p>
       ) : loading && type !== "posts" ? (
         <Skeleton className="h-24 w-full" />
       ) : type === "users" ? (
         <div className="space-y-3">
           {users.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No people found for “{debounced}”.</p>
+            <p className="text-sm text-muted-foreground">{t("search.noPeople", { query: debounced })}</p>
           ) : (
             // Same card as the Friends page suggestions: profile link +
             // a working Add Friend button (a found user you cannot act
@@ -112,7 +114,7 @@ export function SearchClient({ userId }: { userId: string }) {
       ) : type === "posts" ? (
         <div className="space-y-4">
           {posts.length === 0 && !loading ? (
-            <p className="text-sm text-muted-foreground">No posts found for “{debounced}”.</p>
+            <p className="text-sm text-muted-foreground">{t("search.noPosts", { query: debounced })}</p>
           ) : (
             posts.map((p) => (
               <PostCard
@@ -133,14 +135,14 @@ export function SearchClient({ userId }: { userId: string }) {
               onClick={() => runSearch(debounced, "posts", postCursor)}
               disabled={loading}
             >
-              {loading ? "Loading…" : "Load more"}
+              {loading ? t("common.loading") : t("search.loadMore")}
             </Button>
           )}
         </div>
       ) : (
         <div className="space-y-3">
           {groups.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No groups found for “{debounced}”.</p>
+            <p className="text-sm text-muted-foreground">{t("search.noGroups", { query: debounced })}</p>
           ) : (
             groups.map((g) => <GroupCard key={g.id} group={g} />)
           )}
