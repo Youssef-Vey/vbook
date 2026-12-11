@@ -4,51 +4,60 @@
 
 @layer base {
   :root {
-    /* Facebook-like light theme: grey page, white cards, Facebook blue. */
-    --background: 220 17% 95%;
-    --foreground: 222.2 84% 4.9%;
+    /*
+     * VeeBook premium design language.
+     * Brand: blue (#1d7bf2) -> blue (#2563eb) -> violet (#7c3aed),
+     * taken from the logo. Neutrals carry a faint indigo tint so the
+     * whole UI feels like one family in light and dark mode.
+     */
+    --background: 226 44% 96%;
+    --foreground: 228 32% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 228 32% 12%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 217 89% 51%;
+    --popover-foreground: 228 32% 12%;
+    --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 15% 93%;
-    --secondary-foreground: 222.2 20% 15%;
-    --muted: 220 15% 94%;
-    --muted-foreground: 220 6% 41%;
-    --accent: 220 15% 93%;
-    --accent-foreground: 222.2 20% 12%;
-    --destructive: 0 84.2% 60.2%;
+    --secondary: 226 36% 93%;
+    --secondary-foreground: 228 26% 20%;
+    --muted: 226 36% 94%;
+    --muted-foreground: 226 14% 42%;
+    --accent: 226 40% 92%;
+    --accent-foreground: 228 30% 16%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 210 40% 98%;
-    --border: 220 13% 89%;
-    --input: 220 13% 85%;
-    --ring: 217 89% 51%;
-    --radius: 0.75rem;
+    --border: 226 30% 88%;
+    --input: 226 26% 84%;
+    --ring: 221 83% 53%;
+    --radius: 1rem;
+
+    /* Brand gradient stops (logo blue -> violet). */
+    --brand-from: #1d7bf2;
+    --brand-via: #2563eb;
+    --brand-to: #7c3aed;
   }
 
   .dark {
-    /* Facebook-like dark theme: #18191a page, #242526 cards. */
     color-scheme: dark;
-    --background: 220 8% 10%;
-    --foreground: 220 12% 90%;
-    --card: 220 8% 15%;
-    --card-foreground: 220 12% 90%;
-    --popover: 220 8% 15%;
-    --popover-foreground: 220 12% 90%;
-    --primary: 217 89% 61%;
+    --background: 230 24% 8%;
+    --foreground: 226 30% 92%;
+    --card: 230 20% 12%;
+    --card-foreground: 226 30% 92%;
+    --popover: 230 20% 13%;
+    --popover-foreground: 226 30% 92%;
+    --primary: 217 91% 62%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 8% 21%;
-    --secondary-foreground: 220 12% 90%;
-    --muted: 220 8% 21%;
-    --muted-foreground: 220 8% 65%;
-    --accent: 220 8% 21%;
-    --accent-foreground: 220 12% 90%;
-    --destructive: 0 62.8% 30.6%;
+    --secondary: 230 18% 18%;
+    --secondary-foreground: 226 30% 92%;
+    --muted: 230 18% 17%;
+    --muted-foreground: 226 16% 68%;
+    --accent: 230 20% 20%;
+    --accent-foreground: 226 30% 94%;
+    --destructive: 0 63% 42%;
     --destructive-foreground: 210 40% 98%;
-    --border: 220 8% 22%;
-    --input: 220 8% 26%;
-    --ring: 217 89% 61%;
+    --border: 230 18% 20%;
+    --input: 230 16% 26%;
+    --ring: 217 91% 62%;
   }
 }
 
@@ -56,13 +65,146 @@
   * {
     @apply border-border;
   }
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
     /* Geist for Latin, Noto Sans Arabic for Arabic glyphs. */
     font-family:
       var(--font-geist-sans), var(--font-noto-sans-arabic), ui-sans-serif,
       system-ui, sans-serif;
+    /*
+     * Ambient brand wash: two soft radial glows (blue top-start, violet
+     * top-end) over the page colour. Fixed so it does not scroll or
+     * cause overflow; purely decorative.
+     */
+    background-image:
+      radial-gradient(
+        42rem 26rem at 8% -6rem,
+        hsl(221 83% 53% / 0.1),
+        transparent 65%
+      ),
+      radial-gradient(
+        38rem 24rem at 96% -8rem,
+        hsl(262 83% 58% / 0.1),
+        transparent 65%
+      );
+    background-attachment: fixed;
   }
+  .dark body {
+    background-image:
+      radial-gradient(
+        42rem 26rem at 8% -6rem,
+        hsl(217 91% 60% / 0.14),
+        transparent 65%
+      ),
+      radial-gradient(
+        38rem 24rem at 96% -8rem,
+        hsl(262 83% 62% / 0.14),
+        transparent 65%
+      );
+  }
+  ::selection {
+    background: hsl(221 83% 53% / 0.25);
+  }
+}
+
+@layer utilities {
+  /* Brand gradient surface (buttons, active nav, accents). */
+  .bg-brand-gradient {
+    background-image: linear-gradient(
+      120deg,
+      var(--brand-from),
+      var(--brand-via) 52%,
+      var(--brand-to)
+    );
+  }
+  /* Brand gradient text (wordmark, headline accents). */
+  .text-brand-gradient {
+    background-image: linear-gradient(
+      100deg,
+      var(--brand-from),
+      var(--brand-via) 48%,
+      var(--brand-to)
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  /* Frosted glass surface for sticky header / floating nav. */
+  .glass {
+    background-color: hsl(var(--card) / 0.78);
+    backdrop-filter: blur(16px) saturate(1.5);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  }
+  /* Thin gradient hairline used under the header / on hero cards. */
+  .brand-hairline {
+    background-image: linear-gradient(
+      90deg,
+      transparent,
+      var(--brand-from),
+      var(--brand-to),
+      transparent
+    );
+  }
+  /* Safe-area bottom padding for the fixed mobile nav. */
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* Micro-animations (CSS only, no animation dependency). */
+@keyframes reaction-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  55% {
+    transform: scale(1.35) rotate(-6deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.animate-reaction-pop {
+  animation: reaction-pop 0.38s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+.animate-rise-in {
+  animation: rise-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    hsl(var(--muted)) 40%,
+    hsl(var(--accent)) 50%,
+    hsl(var(--muted)) 60%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
 }
 
 /* Landing page animations (used by src/app/page.tsx). */
@@ -126,10 +268,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .animate-fade-up,
   .animate-fade-in,
   .animate-float-slow,
-  .animate-blob {
+  .animate-blob,
+  .animate-reaction-pop,
+  .animate-rise-in,
+  .animate-shimmer {
     animation: none;
   }
 }

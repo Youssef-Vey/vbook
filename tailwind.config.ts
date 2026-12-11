@@ -56,6 +56,12 @@ const config: Config = {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      boxShadow: {
+        /* Soft layered elevation for cards (premium, not flat). */
+        soft: "0 1px 2px hsl(228 40% 20% / 0.05), 0 8px 24px -12px hsl(228 40% 20% / 0.14)",
+        lift: "0 2px 4px hsl(228 40% 20% / 0.06), 0 18px 40px -16px hsl(228 40% 20% / 0.22)",
+        glow: "0 8px 24px -8px hsl(221 83% 53% / 0.55)",
+      },
       keyframes: {
         "accordion-down": {
           from: { height: "0" },

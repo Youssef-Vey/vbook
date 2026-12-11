@@ -12,6 +12,8 @@ export const en = {
   "nav.loggingOut": "Logging out…",
   "nav.markAllRead": "Mark all read",
   "nav.noNotifications": "No notifications yet.",
+  "nav.createPost": "Create post",
+  "nav.quickLinks": "Quick links",
 } as const;
 
 export const fr: Record<keyof typeof en, string> = {
@@ -26,6 +28,8 @@ export const fr: Record<keyof typeof en, string> = {
   "nav.loggingOut": "Déconnexion…",
   "nav.markAllRead": "Tout marquer comme lu",
   "nav.noNotifications": "Aucune notification pour le moment.",
+  "nav.createPost": "Créer un post",
+  "nav.quickLinks": "Liens rapides",
 };
 
 export const ar: Record<keyof typeof en, string> = {
@@ -40,4 +44,6 @@ export const ar: Record<keyof typeof en, string> = {
   "nav.loggingOut": "جارٍ تسجيل الخروج…",
   "nav.markAllRead": "تعليم الكل كمقروء",
   "nav.noNotifications": "لا توجد إشعارات بعد.",
+  "nav.createPost": "إنشاء منشور",
+  "nav.quickLinks": "روابط سريعة",
 };

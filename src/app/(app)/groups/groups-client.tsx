@@ -90,8 +90,8 @@ export function GroupsClient() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <h1 className="text-2xl font-bold">{t("common.groups")}</h1>
+    <div className="mx-auto w-full max-w-3xl space-y-5">
+      <h1 className="text-[28px] font-extrabold tracking-tight">{t("common.groups")}</h1>
 
       <Card>
         <CardHeader>

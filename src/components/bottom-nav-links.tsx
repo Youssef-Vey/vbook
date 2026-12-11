@@ -58,7 +58,7 @@ export function BottomNavLinks({
   const counts = useNavCounts();
   const current = currentPath ?? pathname;
   return (
-    <ul className="flex items-stretch justify-around">
+    <ul className="flex items-stretch justify-around px-1.5 py-1.5">
       {links.map(({ href, label, icon }) => {
         const Icon = ICONS[icon];
         const active =
@@ -70,11 +70,18 @@ export function BottomNavLinks({
               href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-w-0 flex-col items-center gap-1 whitespace-nowrap py-2 text-[10px]",
-                active ? "font-semibold text-primary" : "text-muted-foreground",
+                "flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-3xl px-1 py-1.5 text-[10px] transition-all duration-200 active:scale-95",
+                active
+                  ? "font-bold text-primary"
+                  : "font-medium text-muted-foreground",
               )}
             >
-              <span className="relative">
+              <span
+                className={cn(
+                  "relative flex h-8 w-11 items-center justify-center rounded-full transition-all duration-200",
+                  active && "bg-brand-gradient text-white shadow-glow",
+                )}
+              >
                 <Icon className="h-5 w-5" />
                 <NavBadge count={countFor(href, counts)} />
               </span>

@@ -351,7 +351,7 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-2xl font-bold">{t("common.settings")}</h1>
+      <h1 className="text-[28px] font-extrabold tracking-tight">{t("common.settings")}</h1>
 
       <Card>
         <CardHeader>

@@ -12,10 +12,10 @@ export default async function AuthLayout({
   const { t } = await getTranslator();
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-b py-4">
-        <div className="container flex items-center justify-between">
+      <header className="glass border-b border-border/60 py-3">
+        <div className="container flex items-center justify-between px-4">
           <Link href="/" aria-label={t("common.veebookHome")}>
-            <Logo size="sm" />
+            <Logo size="md" />
           </Link>
           <LanguagePicker />
         </div>

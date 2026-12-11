@@ -73,8 +73,8 @@ export function SearchClient({ userId }: { userId: string }) {
   }, [debounced, type, runSearch]);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <h1 className="text-2xl font-bold">{t("common.search")}</h1>
+    <div className="mx-auto w-full max-w-2xl space-y-5">
+      <h1 className="text-[28px] font-extrabold tracking-tight">{t("common.search")}</h1>
       <div className="relative">
         <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input

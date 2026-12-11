@@ -54,8 +54,9 @@ export async function ProfileCard({
     STAFF: t("profile.roleStaff"),
   };
   return (
-    <Card className="overflow-hidden">
+    <Card className="overflow-hidden shadow-lift dark:shadow-none">
       <div className="relative h-44 bg-muted sm:h-56">
+        <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black/25 via-transparent to-transparent" aria-hidden />
         {user.coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -64,12 +65,12 @@ export async function ProfileCard({
             className="h-full w-full object-cover"
           />
         ) : (
-          <div className="h-full w-full bg-gradient-to-r from-primary/40 via-muted to-primary/30" />
+          <div className="bg-brand-gradient h-full w-full opacity-90" />
         )}
       </div>
       <CardContent className="pt-0">
         <div className="-mt-10 flex flex-wrap items-end justify-between gap-4">
-          <Avatar className="h-24 w-24 border-4 border-card sm:h-28 sm:w-28">
+          <Avatar className="h-24 w-24 shadow-lift ring-4 ring-card sm:h-28 sm:w-28">
             <AvatarImage src={user.avatarUrl ?? undefined} alt={user.username} />
             <AvatarFallback className="text-2xl">
               {initials(user.name, user.username)}
@@ -85,7 +86,7 @@ export async function ProfileCard({
           </div>
         </div>
         <div className="mt-3">
-          <h1 className="text-2xl font-bold sm:text-3xl">{user.name ?? user.username}</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{user.name ?? user.username}</h1>
           <p className="text-sm text-muted-foreground"><span dir="ltr">@{user.username}</span></p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Badge variant="secondary">{roleLabels[user.role] ?? user.role}</Badge>
@@ -100,13 +101,13 @@ export async function ProfileCard({
           <p className="mt-3 text-xs text-muted-foreground">
             {t("profile.joined", { date: formatDate(user.createdAt, locale) })}
           </p>
-          <div className="mt-3 flex gap-6 text-sm">
-            <span>
-              <strong>{counts.friends}</strong>{" "}
+          <div className="mt-4 flex flex-wrap gap-2.5 text-sm">
+            <span className="rounded-full bg-muted/80 px-3.5 py-1.5">
+              <strong className="tabular-nums">{counts.friends}</strong>{" "}
               <span className="text-muted-foreground">{t(counts.friends === 1 ? "profile.friendOne" : "profile.friendOther")}</span>
             </span>
-            <span>
-              <strong>{counts.posts}</strong>{" "}
+            <span className="rounded-full bg-muted/80 px-3.5 py-1.5">
+              <strong className="tabular-nums">{counts.posts}</strong>{" "}
               <span className="text-muted-foreground">{t(counts.posts === 1 ? "profile.postOne" : "profile.postOther")}</span>
             </span>
           </div>

@@ -27,18 +27,18 @@ function countFor(href: string, counts: NavCounts): number {
 }
 
 /**
- * Facebook-style center icon navigation for the app header.
- * The active section gets the blue icon + blue underline bar.
- * Each icon shows its own badge (friend requests, unread messages,
- * unread notifications), refreshed on mount, every 30s and on every
- * page change. Hidden on mobile — BottomNav covers the same links there.
+ * Center icon navigation for the app header (tablet widths; desktop
+ * uses the left sidebar, mobile the floating bottom nav). Pill bar with
+ * a brand-gradient active state. Each icon shows its own badge (friend
+ * requests, unread messages, unread notifications), refreshed on mount,
+ * every 30s and on every page change.
  */
 export function AppNav() {
   const { t } = useLocale();
   const pathname = usePathname() ?? "";
   const counts = useNavCounts();
   return (
-    <nav aria-label={t("nav.mainNavigation")} className="hidden h-14 items-stretch md:flex">
+    <nav aria-label={t("nav.mainNavigation")} className="hidden items-center gap-1 rounded-full bg-muted/70 p-1.5 md:flex lg:hidden">
       {LINKS.map(({ href, labelKey, icon: Icon }) => {
         const label = t(labelKey);
         const active =
@@ -51,17 +51,16 @@ export function AppNav() {
             aria-current={active ? "page" : undefined}
             title={label}
             className={cn(
-              "relative flex w-20 items-center justify-center rounded-lg transition-colors lg:w-28",
-              active ? "text-primary" : "text-muted-foreground hover:bg-accent",
+              "relative flex h-11 w-14 items-center justify-center rounded-full transition-all duration-200 active:scale-95",
+              active
+                ? "bg-brand-gradient text-white shadow-glow"
+                : "text-muted-foreground hover:bg-card hover:text-foreground",
             )}
           >
             <span className="relative">
               <Icon className="h-6 w-6" />
               <NavBadge count={countFor(href, counts)} />
             </span>
-            {active && (
-              <span className="absolute inset-x-2 bottom-0 h-[3px] rounded-t-full bg-primary" />
-            )}
           </Link>
         );
       })}

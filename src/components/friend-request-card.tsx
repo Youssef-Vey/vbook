@@ -57,14 +57,14 @@ export function FriendRequestCard({
   }
 
   return (
-    <Card>
+    <Card className="transition-all duration-300 hover:shadow-lift dark:hover:shadow-none">
       <CardContent className="flex flex-wrap items-center gap-3 pt-6">
-        <Avatar className="shrink-0">
+        <Avatar className="h-12 w-12 shrink-0 ring-2 ring-primary/20">
           <AvatarImage src={other.avatarUrl ?? undefined} />
           <AvatarFallback>{initials(other)}</AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1">
-          <Link href={`/profile/${other.username}`} className="font-semibold hover:underline">
+          <Link href={`/profile/${other.username}`} className="font-bold hover:underline">
             {other.name ?? other.username}
           </Link>
           <p className="truncate text-sm text-muted-foreground">

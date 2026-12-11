@@ -38,7 +38,7 @@ export function ConversationList({
     return (
       <div className="space-y-2 p-2">
         {["a", "b", "c"].map((k) => (
-          <div key={k} className="h-16 animate-pulse rounded-md bg-muted" />
+          <div key={k} className="animate-shimmer h-16 rounded-3xl bg-muted" />
         ))}
       </div>
     );
@@ -51,7 +51,7 @@ export function ConversationList({
     );
   }
   return (
-    <ul className="divide-y">
+    <ul className="space-y-1 p-1.5">
       {conversations.map((conv) => {
         const other = conv.otherUser;
         const isOnline = other ? onlineUserIds.includes(other.id) : false;
@@ -62,12 +62,12 @@ export function ConversationList({
               type="button"
               onClick={() => onSelect(conv.id)}
               className={cn(
-                "flex w-full items-center gap-3 px-3 py-3 text-start transition-colors hover:bg-accent",
-                selectedId === conv.id && "bg-accent"
+                "flex min-h-[68px] w-full items-center gap-3 rounded-3xl px-3 py-2.5 text-start transition-all hover:bg-accent/70 active:scale-[0.99]",
+                selectedId === conv.id && "bg-primary/10 hover:bg-primary/10"
               )}
             >
               <div className="relative shrink-0">
-                <Avatar>
+                <Avatar className="h-12 w-12 ring-2 ring-primary/15">
                   <AvatarImage
                     src={other?.avatarUrl ?? undefined}
                     alt={other?.name ?? other?.username ?? t("messages.user")}
@@ -78,14 +78,14 @@ export function ConversationList({
                 </Avatar>
                 {isOnline && (
                   <span
-                    className="absolute bottom-0 end-0 h-3 w-3 rounded-full border-2 border-background bg-green-500"
+                    className="absolute bottom-0 end-0 h-3.5 w-3.5 rounded-full border-2 border-card bg-emerald-500"
                     title={t("common.online")}
                   />
                 )}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-sm font-medium">
+                  <span className="truncate text-[15px] font-bold">
                     {other?.name ?? other?.username ?? t("messages.unknownUser")}
                   </span>
                   <span className="shrink-0 text-xs text-muted-foreground">

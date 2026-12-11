@@ -75,7 +75,7 @@ export function MessageThread({
                 className={cn("flex gap-2", mine && "flex-row-reverse")}
               >
                 {!mine && (
-                  <Avatar className="h-8 w-8 shrink-0">
+                  <Avatar className="h-9 w-9 shrink-0 ring-2 ring-primary/15">
                     <AvatarImage
                       src={m.sender.avatarUrl ?? undefined}
                       alt={m.sender.name ?? m.sender.username}
@@ -89,10 +89,10 @@ export function MessageThread({
                 )}
                 <div
                   className={cn(
-                    "max-w-[70%] rounded-lg px-3 py-2 text-sm",
+                    "max-w-[78%] px-4 py-2.5 text-[15px] leading-relaxed shadow-soft dark:shadow-none",
                     mine
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-foreground"
+                      ? "bg-brand-gradient rounded-3xl rounded-ee-lg text-white"
+                      : "rounded-3xl rounded-es-lg bg-card text-foreground ring-1 ring-border/60"
                   )}
                 >
                   {deleted ? (
@@ -111,7 +111,7 @@ export function MessageThread({
                         <img
                           src={m.imageUrl}
                           alt={t("messages.sharedImageAlt")}
-                          className="mt-1 max-w-full rounded-md"
+                          className="mt-1.5 max-w-full rounded-2xl"
                         />
                       ) : null}
                     </>

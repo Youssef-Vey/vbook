@@ -66,7 +66,7 @@ export function Logo({
       {showWordmark ? (
         <span
           className={cn(
-            "font-extrabold tracking-tight text-primary",
+            "text-brand-gradient font-extrabold tracking-tight",
             wordSize,
             wordmarkClassName,
           )}

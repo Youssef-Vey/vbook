@@ -29,7 +29,7 @@ export function HeaderSearch() {
         onChange={(e) => setQ(e.target.value)}
         placeholder={t("nav.searchVeebook")}
         aria-label={t("nav.searchVeebook")}
-        className="h-10 w-48 rounded-full border-0 bg-muted ps-9 pe-4 text-sm focus-visible:ring-1 lg:w-60"
+        className="h-11 w-48 rounded-full border border-transparent bg-muted/80 ps-9 pe-4 text-sm shadow-none focus-visible:border-primary/40 focus-visible:bg-card lg:w-64"
       />
     </form>
   );

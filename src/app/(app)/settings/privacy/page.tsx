@@ -70,7 +70,7 @@ export default function PrivacyPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-2xl font-bold">{t("settings.privacy")}</h1>
+      <h1 className="text-[28px] font-extrabold tracking-tight">{t("settings.privacy")}</h1>
       <Card>
         <CardHeader>
           <CardTitle>{t("settings.whoCanSee")}</CardTitle>

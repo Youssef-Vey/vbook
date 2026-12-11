@@ -166,28 +166,40 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold">
-            <Gamepad2 className="h-7 w-7 text-primary" /> {t("common.games")}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {t("games.subtitle")}
-          </p>
-        </div>
-        {myPoints && (
-          <Badge variant="secondary" className="text-sm">
+    <div className="mx-auto w-full max-w-4xl space-y-6">
+      <div className="bg-brand-gradient relative overflow-hidden rounded-[1.75rem] p-6 text-white shadow-glow sm:p-7">
+        <Gamepad2
+          className="pointer-events-none absolute -bottom-6 -end-4 h-36 w-36 rotate-12 text-white/10"
+          aria-hidden
+        />
+        <div className="relative flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="flex items-center gap-2.5 text-3xl font-extrabold tracking-tight">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/20 backdrop-blur">
+                <Gamepad2 className="h-6 w-6" />
+              </span>
+              {t("common.games")}
+            </h1>
+            <p className="mt-2 max-w-md text-sm text-white/85">
+              {t("games.subtitle")}
+            </p>
+          </div>
+          {myPoints && (
+            <Badge
+              variant="secondary"
+              className="bg-white/20 text-sm font-bold text-white backdrop-blur hover:bg-white/25"
+            >
             ⭐ {t("common.points", { count: myPoints.points })}
-            {myPoints.rank ? ` ${t("games.myRank", { rank: myPoints.rank })}` : ""}
-          </Badge>
-        )}
+              {myPoints.rank ? ` ${t("games.myRank", { rank: myPoints.rank })}` : ""}
+            </Badge>
+          )}
+        </div>
       </div>
 
       {error && (
         <p
           role="alert"
-          className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className="rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
         >
           {error}
         </p>
@@ -225,11 +237,11 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
 
       {rooms !== null && rooms.length > 0 && (
         <section aria-label={t("games.myActiveRooms")} className="space-y-3">
-          <h2 className="text-lg font-semibold">{t("games.myActiveRooms")}</h2>
+          <h2 className="text-lg font-extrabold tracking-tight">{t("games.myActiveRooms")}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {rooms.map((room) => (
               <Link key={room.id} href={`/games/room/${room.id}`}>
-                <Card className="transition-colors hover:bg-accent/50">
+                <Card className="transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift dark:hover:shadow-none">
                   <CardContent className="flex items-center justify-between gap-3 pt-6">
                     <div className="min-w-0">
                       <p className="truncate font-semibold">
@@ -267,15 +279,17 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
       )}
 
       <section aria-label={t("games.createHeading")} className="space-y-3">
-        <h2 className="text-lg font-semibold">{t("games.createHeading")}</h2>
+        <h2 className="text-lg font-extrabold tracking-tight">{t("games.createHeading")}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {GAME_CATALOG.map((game) => {
             const Icon = GAME_ICONS[game.type];
             return (
-              <Card key={game.type} className="flex flex-col">
+              <Card key={game.type} className="group flex flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-lift dark:hover:shadow-none">
                 <CardHeader className="pb-2">
-                  <CardTitle className="flex items-center gap-2 text-base">
-                    <Icon className="h-5 w-5 text-primary" />
+                  <CardTitle className="flex items-center gap-2.5 text-base font-bold">
+                    <span className="bg-brand-gradient flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white shadow-glow transition-transform duration-300 group-hover:scale-110">
+                      <Icon className="h-5 w-5" />
+                    </span>
                     {t(GAME_NAME_KEYS[game.type])}
                     <Badge variant="outline" className="ms-auto">
                       <Users className="me-1 h-3 w-3" />
@@ -294,7 +308,7 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
                   </p>
                   {game.type === "QUIZ" && (
                     <div
-                      className="flex gap-1 rounded-md border p-1"
+                      className="flex gap-1 rounded-full bg-muted/80 p-1"
                       role="radiogroup"
                       aria-label={t("games.quizLanguage")}
                     >
@@ -306,10 +320,10 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
                           aria-checked={language === lang.code}
                           onClick={() => setLanguage(lang.code)}
                           className={cn(
-                            "flex-1 rounded px-2 py-1.5 text-sm font-medium transition-colors",
+                            "min-h-10 flex-1 rounded-full px-2 py-1.5 text-sm font-semibold transition-all active:scale-95",
                             language === lang.code
-                              ? "bg-primary text-primary-foreground"
-                              : "text-muted-foreground hover:bg-accent"
+                              ? "bg-brand-gradient text-white shadow-glow"
+                              : "text-muted-foreground hover:bg-card hover:text-foreground"
                           )}
                         >
                           {lang.label}
@@ -332,8 +346,8 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
       </section>
 
       <section aria-label={t("games.leaderboard")} className="space-y-3">
-        <h2 className="flex items-center gap-2 text-lg font-semibold">
-          <Trophy className="h-5 w-5 text-primary" /> {t("games.leaderboard")}
+        <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
+          <Trophy className="h-5 w-5 text-amber-500" /> {t("games.leaderboard")}
         </h2>
         <Card>
           <CardContent className="pt-6">
@@ -348,12 +362,12 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
                 {t("games.leaderboardEmpty")}
               </p>
             ) : (
-              <ol className="divide-y">
+              <ol className="divide-y divide-border/60">
                 {leaders.map((entry) => (
                   <li key={entry.userId}>
                     <Link
                       href={`/profile/${entry.username}`}
-                      className="flex items-center gap-3 py-2.5"
+                      className="flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-accent/60"
                     >
                       <span className="w-8 shrink-0 text-center font-bold">
                         {entry.rank === 1
@@ -364,7 +378,7 @@ export function GamesHub({ initialCode }: { initialCode?: string }) {
                               ? "🥉"
                               : `#${entry.rank}`}
                       </span>
-                      <Avatar className="h-9 w-9 shrink-0">
+                      <Avatar className="h-10 w-10 shrink-0 ring-2 ring-primary/15">
                         <AvatarImage
                           src={entry.avatarUrl ?? undefined}
                           alt={entry.username}

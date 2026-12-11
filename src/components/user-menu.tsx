@@ -100,18 +100,18 @@ export function UserMenu() {
         <Button
           variant="ghost"
           size="icon"
-          className="rounded-full"
+          className="rounded-full p-0.5 ring-2 ring-primary/30 transition-all hover:ring-primary/60"
           aria-label={t("nav.accountMenu")}
         >
-          <Avatar className="h-9 w-9">
+          <Avatar className="h-11 w-11 ring-2 ring-primary/25">
             <AvatarImage src={me?.avatarUrl ?? undefined} alt={me?.username ?? t("common.you")} />
             <AvatarFallback>{initials(me?.name ?? null, me?.username ?? "")}</AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
+      <DropdownMenuContent align="end" className="w-72">
         <DropdownMenuLabel className="p-0">
-          <Link href={profileHref} className="flex items-center gap-3 rounded-md px-2 py-2 hover:bg-accent">
+          <Link href={profileHref} className="flex items-center gap-3 rounded-2xl bg-muted/60 px-3 py-3 transition-colors hover:bg-accent">
             <Avatar className="h-10 w-10">
               <AvatarImage src={me?.avatarUrl ?? undefined} alt={me?.username ?? t("common.you")} />
               <AvatarFallback>{initials(me?.name ?? null, me?.username ?? "")}</AvatarFallback>

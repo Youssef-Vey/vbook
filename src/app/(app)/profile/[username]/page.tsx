@@ -117,7 +117,7 @@ export default async function ProfilePage({
         </Card>
       ) : (
         <section aria-label={t("profile.posts")} className="space-y-4">
-          <h2 className="text-lg font-semibold">{t("profile.posts")}</h2>
+          <h2 className="text-lg font-extrabold tracking-tight">{t("profile.posts")}</h2>
           <ProfilePosts posts={posts} currentUserId={viewerId} isOwn={isOwn} />
         </section>
       )}

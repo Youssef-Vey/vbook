@@ -127,7 +127,7 @@ export function GroupDetailClient({ groupId, userId }: { groupId: string; userId
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4">
+      <div className="mx-auto w-full max-w-3xl space-y-5">
         <Skeleton className="h-40 w-full" />
         <Skeleton className="h-48 w-full" />
       </div>
@@ -145,7 +145,7 @@ export function GroupDetailClient({ groupId, userId }: { groupId: string; userId
   const isMember = group.myRole !== null;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="mx-auto w-full max-w-3xl space-y-5">
       <Card>
         <CardHeader>
           <div className="flex items-start justify-between gap-3">

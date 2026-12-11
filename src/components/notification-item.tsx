@@ -110,15 +110,15 @@ export function NotificationItem({
   return (
     <div
       className={cn(
-        "flex items-start gap-3 px-4 py-3",
-        !notification.isRead && "bg-accent/50"
+        "flex items-start gap-3 px-4 py-3.5 transition-colors",
+        !notification.isRead && "bg-primary/5"
       )}
     >
       {actorHref ? (
         <Link href={actorHref} className="shrink-0" aria-label={t("notifications.profileOf", {
             name: actor?.name ?? actor?.username ?? t("notifications.user"),
           })}>
-          <Avatar className="h-9 w-9">
+          <Avatar className="h-10 w-10 ring-2 ring-primary/15">
             <AvatarImage
               src={actor?.avatarUrl ?? undefined}
               alt={actor?.name ?? actor?.username ?? "VeeBook"}
@@ -131,14 +131,14 @@ export function NotificationItem({
           </Avatar>
         </Link>
       ) : (
-        <Avatar className="h-9 w-9 shrink-0">
+        <Avatar className="h-10 w-10 shrink-0 ring-2 ring-primary/15">
           <AvatarImage src={undefined} alt="VeeBook" />
           <AvatarFallback>VB</AvatarFallback>
         </Avatar>
       )}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-secondary-foreground">
+          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-primary">
             {TYPE_LABEL_KEYS[notification.type]
               ? t(TYPE_LABEL_KEYS[notification.type])
               : notification.type}

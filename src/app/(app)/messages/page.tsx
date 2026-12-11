@@ -354,20 +354,20 @@ function MessagesPageInner() {
   // a single-column grid pushed the chat below the fold and overflowed
   // the viewport height. Desktop keeps both side by side.
   return (
-    <div className="grid h-[calc(100vh-7rem)] gap-4 md:grid-cols-[320px_1fr]">
+    <div className="grid h-[calc(100dvh-10.75rem)] gap-4 md:h-[calc(100dvh-8rem)] md:grid-cols-[320px_minmax(0,1fr)]">
       <Card
         className={cn(
           "flex flex-col overflow-hidden",
           selectedId ? "hidden md:flex" : "flex",
         )}
       >
-        <div className="shrink-0 border-b px-4 py-3">
-          <h1 className="text-lg font-semibold">{t("common.messages")}</h1>
+        <div className="shrink-0 border-b border-border/60 px-5 py-4">
+          <h1 className="text-xl font-extrabold tracking-tight">{t("common.messages")}</h1>
           {socketConnected && (
             <p className="text-xs text-muted-foreground">{t("messages.live")}</p>
           )}
         </div>
-        <div className="shrink-0 border-b px-3 py-2">
+        <div className="shrink-0 border-b border-border/60 px-3 py-3">
           <Input
             placeholder={t("messages.newMessagePlaceholder")}
             value={newQuery}
@@ -379,10 +379,10 @@ function MessagesPageInner() {
                 <li key={u.id}>
                   <button
                     type="button"
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-accent"
+                    className="flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-2.5 py-1.5 text-start transition-colors hover:bg-accent"
                     onClick={() => void startConversation(u)}
                   >
-                    <Avatar className="h-7 w-7">
+                    <Avatar className="h-9 w-9 ring-2 ring-primary/15">
                       <AvatarImage src={u.avatarUrl ?? undefined} />
                       <AvatarFallback>{initials(u)}</AvatarFallback>
                     </Avatar>
@@ -417,17 +417,42 @@ function MessagesPageInner() {
       >
         {selected ? (
           <>
-            <div className="flex items-center gap-2 border-b px-3 py-3 sm:px-4">
+            <div className="flex items-center gap-3 border-b border-border/60 px-3 py-3 sm:px-5">
               <button
                 type="button"
                 aria-label={t("messages.backToConversations")}
                 onClick={() => router.push("/messages")}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-accent md:hidden"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted/70 transition-colors hover:bg-accent md:hidden"
               >
                 <ArrowLeft className="h-5 w-5 rtl:rotate-180" />
               </button>
+              {selected.otherUser && (
+                <span className="relative shrink-0">
+                  <Avatar className="h-11 w-11 ring-2 ring-primary/20">
+                    <AvatarImage
+                      src={selected.otherUser.avatarUrl ?? undefined}
+                      alt={selected.otherUser.name ?? selected.otherUser.username}
+                    />
+                    <AvatarFallback>
+                      {(selected.otherUser.name?.trim() ||
+                        selected.otherUser.username)
+                        .split(/\s+/)
+                        .map((w) => w[0])
+                        .slice(0, 2)
+                        .join("")
+                        .toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  {effectiveOnlineIds.includes(selected.otherUser.id) && (
+                    <span
+                      className="absolute bottom-0 end-0 h-3.5 w-3.5 rounded-full border-2 border-card bg-emerald-500"
+                      title={t("common.online")}
+                    />
+                  )}
+                </span>
+              )}
               <div className="min-w-0">
-                <h2 className="truncate font-medium">
+                <h2 className="truncate text-base font-bold">
                   {selected.otherUser?.name ?? selected.otherUser?.username ?? t("messages.chat")}
                 </h2>
                 <p className="text-xs text-muted-foreground">

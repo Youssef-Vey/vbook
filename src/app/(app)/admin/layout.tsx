@@ -52,14 +52,14 @@ export default async function AdminLayout({
   );
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-8">
+    <div className="mx-auto w-full max-w-6xl">
       <header className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight">{t("admin.title")}</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{t("admin.title")}</h1>
         <p className="text-sm text-muted-foreground">
           {t("admin.subtitle")}
         </p>
         {visibleLinks.length === 1 ? (
-          <p className="mt-3 rounded-md border px-3 py-2 text-sm text-muted-foreground">
+          <p className="mt-3 rounded-2xl border border-border/70 bg-card px-4 py-3 text-sm text-muted-foreground shadow-soft dark:shadow-none">
             {t("admin.noPermissionsNav")}
           </p>
         ) : null}
@@ -68,7 +68,7 @@ export default async function AdminLayout({
             <Link
               key={l.href}
               href={l.href}
-              className="rounded-md border bg-background px-3 py-1.5 text-sm font-medium hover:bg-accent hover:text-accent-foreground"
+              className="inline-flex min-h-10 items-center rounded-full border border-border/70 bg-card px-4 py-1.5 text-sm font-semibold shadow-soft transition-colors hover:border-primary/40 hover:text-primary dark:shadow-none"
             >
               {t(l.label)}
             </Link>

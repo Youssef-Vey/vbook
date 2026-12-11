@@ -34,7 +34,7 @@ export function LanguagePicker({
         <Button
           variant="ghost"
           size={showLabel ? "default" : "icon"}
-          className={cn("shrink-0", className)}
+          className={cn("shrink-0 rounded-full bg-muted/70 hover:bg-accent", showLabel && "px-4", className)}
           aria-label={t("common.language")}
         >
           <Globe className="h-5 w-5" />

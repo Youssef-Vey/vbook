@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Noto_Sans_Arabic } from "next/font/google";
 import { Toaster } from "@/components/ui/toaster";
 import { LocaleProvider } from "@/components/locale-provider";
@@ -22,6 +22,16 @@ const notoSansArabic = Noto_Sans_Arabic({
   variable: "--font-noto-sans-arabic",
   subsets: ["arabic"],
 });
+
+/**
+ * viewport-fit=cover lets the fixed mobile bottom navigation pad
+ * itself with env(safe-area-inset-bottom) on notched phones.
+ */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();

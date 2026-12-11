@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CornerDownRight, Trash2 } from "lucide-react";
+import { CornerDownRight, SendHorizonal, Trash2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,38 +37,43 @@ function CommentItem({
   }
 
   return (
-    <div className={depth > 0 ? "ms-4 border-s ps-3 sm:ms-8" : ""}>
-      <div className="flex gap-2">
-        <Avatar className="h-8 w-8">
+    <div className={depth > 0 ? "ms-4 border-s-2 border-primary/15 ps-3 sm:ms-10" : ""}>
+      <div className="group flex gap-2.5">
+        <Avatar className="h-9 w-9 shrink-0 ring-2 ring-primary/15">
           <AvatarImage
             src={comment.author.avatarUrl ?? undefined}
             alt={comment.author.name ?? comment.author.username}
           />
           <AvatarFallback>{initials(comment.author)}</AvatarFallback>
         </Avatar>
-        <div className="min-w-0 flex-1 rounded-lg bg-muted px-3 py-2">
-          <p className="text-xs font-semibold">
+        <div className="min-w-0 flex-1 rounded-3xl rounded-ss-lg bg-muted/80 px-4 py-2.5">
+          <p className="text-[13px] font-bold">
             {comment.author.name ?? comment.author.username}
             <span className="ms-2 font-normal text-muted-foreground">
               {formatRelativeTime(comment.createdAt, locale)}
             </span>
           </p>
-          <p className="whitespace-pre-wrap text-sm">{comment.content}</p>
+          <p className="whitespace-pre-wrap text-sm leading-relaxed">{comment.content}</p>
         </div>
-        <div className="flex flex-col">
-          <Button variant="ghost" size="sm" onClick={() => onReply(comment.id)}>
-            <CornerDownRight className="rtl:-scale-x-100" /> {t("feed.reply")}
+        <div className="flex shrink-0 flex-col items-center">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onReply(comment.id)}
+            className="h-9 rounded-full px-2.5 text-xs font-semibold text-muted-foreground hover:bg-primary/10 hover:text-primary"
+          >
+            <CornerDownRight className="size-4 rtl:-scale-x-100" /> {t("feed.reply")}
           </Button>
           {isOwn && (
             <Button
               variant="ghost"
               size="sm"
               onClick={deleteComment}
-              className="text-destructive"
+              className="h-9 w-9 rounded-full p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
               aria-label={t("feed.deleteComment")}
               title={t("feed.deleteComment")}
             >
-              <Trash2 />
+              <Trash2 className="size-4" />
             </Button>
           )}
         </div>
@@ -171,7 +176,7 @@ export function CommentThread({
   }
 
   return (
-    <div className="space-y-3 border-t pt-3">
+    <div className="animate-rise-in space-y-3.5 border-t border-border/60 pt-4">
       {loading ? (
         <p className="text-sm text-muted-foreground">{t("feed.loadingComments")}</p>
       ) : comments.length === 0 ? (
@@ -197,15 +202,30 @@ export function CommentThread({
             </button>
           </p>
         )}
-        <Textarea
-          placeholder={t("feed.commentPlaceholder")}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          rows={2}
-        />
-        <Button size="sm" onClick={submit} disabled={posting || !draft.trim()}>
-          {replyTo ? t("feed.reply") : t("common.comment")}
-        </Button>
+        <div className="flex items-end gap-2">
+          <Textarea
+            placeholder={t("feed.commentPlaceholder")}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void submit();
+              }
+            }}
+            rows={2}
+            className="min-h-[52px] flex-1 resize-none rounded-3xl px-4"
+          />
+          <Button
+            size="sm"
+            onClick={submit}
+            disabled={posting || !draft.trim()}
+            className="h-11 shrink-0 rounded-full px-4"
+          >
+            {replyTo ? t("feed.reply") : t("common.comment")}
+            <SendHorizonal className="rtl:-scale-x-100" />
+          </Button>
+        </div>
       </div>
     </div>
   );

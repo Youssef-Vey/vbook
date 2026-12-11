@@ -46,10 +46,10 @@ export function GroupCard({
   }
 
   return (
-    <Card>
+    <Card className="transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift dark:hover:shadow-none">
       <CardHeader className="space-y-1 pb-3">
         <div className="flex min-w-0 items-center gap-2">
-          <CardTitle className="min-w-0 flex-1 truncate text-base">
+          <CardTitle className="min-w-0 flex-1 truncate text-base font-bold">
             <Link href={`/groups/${group.id}`} className="hover:underline">
               {group.name}
             </Link>

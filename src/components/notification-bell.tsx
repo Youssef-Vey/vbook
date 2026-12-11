@@ -71,25 +71,26 @@ export function NotificationBell() {
         type="button"
         variant="ghost"
         size="icon"
+        className="relative rounded-full bg-muted/70 hover:bg-accent"
         aria-label={t("common.notifications")}
         onClick={() => setOpen((v) => !v)}
       >
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
-          <Badge className="absolute -end-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px]">
+          <Badge className="absolute -end-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold ring-2 ring-card">
             {unreadCount > 99 ? "99+" : unreadCount}
           </Badge>
         )}
       </Button>
       {open && (
-        <div className="absolute end-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border bg-background shadow-lg">
-          <div className="flex items-center justify-between border-b px-4 py-2">
-            <span className="text-sm font-medium">{t("common.notifications")}</span>
+        <div className="animate-rise-in absolute end-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-3xl border border-border/60 bg-card shadow-lift">
+          <div className="flex items-center justify-between border-b border-border/60 px-4 py-3">
+            <span className="text-sm font-bold">{t("common.notifications")}</span>
             <div className="flex gap-2">
               {unreadCount > 0 && (
                 <button
                   type="button"
-                  className="text-xs text-primary hover:underline"
+                  className="text-xs font-semibold text-primary hover:underline"
                   onClick={() => void markAllRead()}
                 >
                   {t("nav.markAllRead")}

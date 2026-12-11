@@ -18,9 +18,10 @@ export function AuthCard({
   className?: string;
 }) {
   return (
-    <Card className={cn("w-full max-w-md", className)}>
-      <CardHeader className="text-center">
-        <CardTitle>{title}</CardTitle>
+    <Card className={cn("animate-rise-in w-full max-w-md overflow-hidden shadow-lift dark:shadow-none", className)}>
+      <div className="brand-hairline h-1" aria-hidden />
+      <CardHeader className="pt-8 text-center">
+        <CardTitle className="text-2xl font-extrabold tracking-tight">{title}</CardTitle>
         {description ? <CardDescription>{description}</CardDescription> : null}
       </CardHeader>
       <CardContent>{children}</CardContent>
@@ -34,7 +35,7 @@ export function FormError({ message }: { message: string | null }) {
   return (
     <p
       role="alert"
-      className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+      className="rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
     >
       {message}
     </p>
@@ -47,7 +48,7 @@ export function FormSuccess({ message }: { message: string | null }) {
   return (
     <p
       role="status"
-      className="rounded-md border border-green-600/50 bg-green-600/10 px-3 py-2 text-sm text-green-700 dark:text-green-400"
+      className="rounded-2xl border border-emerald-600/40 bg-emerald-600/10 px-4 py-3 text-sm font-medium text-emerald-700 dark:text-emerald-400"
     >
       {message}
     </p>
@@ -67,7 +68,7 @@ export function AuthLink({
   children: ReactNode;
 }) {
   return (
-    <Link href={href} className="font-medium text-primary underline-offset-4 hover:underline">
+    <Link href={href} className="font-bold text-primary underline-offset-4 hover:underline">
       {children}
     </Link>
   );

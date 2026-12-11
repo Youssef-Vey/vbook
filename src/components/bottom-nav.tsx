@@ -36,9 +36,14 @@ export async function BottomNav({ currentPath }: { currentPath?: string }) {
   return (
     <nav
       aria-label={t("nav.mainNavigation")}
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 px-3 md:hidden"
+      style={{
+        paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 0.75rem)",
+      }}
     >
-      <BottomNavLinks links={links} currentPath={currentPath} />
+      <div className="glass mx-auto max-w-md rounded-[1.75rem] border border-border/60 shadow-lift">
+        <BottomNavLinks links={links} currentPath={currentPath} />
+      </div>
     </nav>
   );
 }

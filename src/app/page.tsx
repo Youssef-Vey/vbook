@@ -79,7 +79,7 @@ export default async function Home() {
             <Logo size="lg" showWordmark={false} className="animate-float-slow" />
           </div>
           <h1
-            className="animate-fade-up mt-6 text-4xl font-bold tracking-tight sm:text-6xl"
+            className="animate-fade-up mt-6 text-4xl font-extrabold tracking-tight sm:text-6xl"
             style={{ animationDelay: "0.08s" }}
           >
             <span className="bg-gradient-to-r rtl:bg-gradient-to-l from-blue-600 via-blue-500 to-violet-600 bg-clip-text text-transparent dark:from-blue-400 dark:via-blue-300 dark:to-violet-400">
@@ -121,10 +121,10 @@ export default async function Home() {
             {FEATURES.map((feature, i) => (
               <article
                 key={feature.title}
-                className="animate-fade-up rounded-xl border bg-card p-5 shadow-sm transition-transform duration-300 hover:-translate-y-1 hover:shadow-md"
+                className="animate-fade-up rounded-[1.35rem] border border-border/70 bg-card p-6 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lift dark:shadow-none"
                 style={{ animationDelay: `${0.1 + i * 0.07}s` }}
               >
-                <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-white">
+                <span className="bg-brand-gradient flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-glow">
                   <feature.icon className="h-5 w-5" />
                 </span>
                 <h3 className="mt-4 text-lg font-semibold">{feature.title}</h3>
@@ -145,10 +145,10 @@ export default async function Home() {
             {STEPS.map((step, i) => (
               <article
                 key={step.n}
-                className="animate-fade-up rounded-xl border bg-card p-5 text-center shadow-sm"
+                className="animate-fade-up rounded-[1.35rem] border border-border/70 bg-card p-6 text-center shadow-soft dark:shadow-none"
                 style={{ animationDelay: `${0.1 + i * 0.1}s` }}
               >
-                <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground">
+                <span className="bg-brand-gradient mx-auto flex h-11 w-11 items-center justify-center rounded-full text-lg font-extrabold text-white shadow-glow">
                   {step.n}
                 </span>
                 <h3 className="mt-4 text-lg font-semibold">{step.title}</h3>
@@ -160,7 +160,7 @@ export default async function Home() {
           </div>
         </section>
       </main>
-      <footer className="border-t py-6 text-center text-sm text-muted-foreground">
+      <footer className="border-t border-border/60 py-8 text-center text-sm text-muted-foreground">
         {t("common.tagline")}
       </footer>
     </div>

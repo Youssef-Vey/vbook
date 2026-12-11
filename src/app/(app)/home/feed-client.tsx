@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
@@ -46,6 +47,16 @@ export function FeedClient({ userId }: { userId: string }) {
   }, [load]);
 
   useEffect(() => {
+    if (window.location.hash === "#composer") {
+      const textarea = document.querySelector<HTMLTextAreaElement>(
+        "#post-composer textarea",
+      );
+      textarea?.scrollIntoView({ behavior: "smooth", block: "center" });
+      textarea?.focus({ preventScroll: true });
+    }
+  }, []);
+
+  useEffect(() => {
     const el = sentinelRef.current;
     if (!el || !hasMore) return;
     const observer = new IntersectionObserver(
@@ -61,20 +72,39 @@ export function FeedClient({ userId }: { userId: string }) {
   }, [cursor, hasMore, loading, loadingMore, load]);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="mx-auto w-full max-w-[680px] space-y-5">
       <PostComposer
         onPosted={(post) => setPosts((prev) => [post, ...prev])}
       />
       {loading ? (
-        <div className="space-y-4">
+        <div className="space-y-5" aria-hidden>
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-48 w-full" />
+            <div
+              key={i}
+              className="space-y-3 rounded-[1.35rem] border border-border/70 bg-card p-5 shadow-soft dark:shadow-none"
+            >
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-11 w-11 rounded-full" />
+                <div className="space-y-2">
+                  <Skeleton className="h-3.5 w-32" />
+                  <Skeleton className="h-3 w-20" />
+                </div>
+              </div>
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-44 w-full rounded-3xl" />
+            </div>
           ))}
         </div>
       ) : posts.length === 0 ? (
-        <p className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">
-          {t("feed.empty")}
-        </p>
+        <div className="rounded-[1.35rem] border border-dashed border-primary/30 bg-card px-6 py-12 text-center shadow-soft dark:shadow-none">
+          <span className="bg-brand-gradient mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-white shadow-glow">
+            <Sparkles className="h-7 w-7" />
+          </span>
+          <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
+            {t("feed.empty")}
+          </p>
+        </div>
       ) : (
         posts.map((post) => (
           <PostCard
@@ -92,7 +122,7 @@ export function FeedClient({ userId }: { userId: string }) {
       {hasMore && !loading && (
         <Button
           variant="outline"
-          className="w-full"
+          className="h-12 w-full rounded-full font-bold"
           onClick={() => load(cursor)}
           disabled={loadingMore}
         >

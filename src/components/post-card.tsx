@@ -41,13 +41,54 @@ import { initials, type FeedPost } from "@/components/feed-types";
 import { useLocale } from "@/components/locale-provider";
 import { formatRelativeTime } from "@/lib/i18n/format";
 
+/**
+ * The six existing reaction types with their signature colours.
+ * Mechanics are unchanged (POST /api/posts/:id/like toggles/switches);
+ * only the presentation is richer.
+ */
 const REACTIONS = [
-  { type: "LIKE", labelKey: "common.like", icon: ThumbsUp },
-  { type: "LOVE", labelKey: "feed.reactionLove", icon: Heart },
-  { type: "HAHA", labelKey: "feed.reactionHaha", icon: Laugh },
-  { type: "WOW", labelKey: "feed.reactionWow", icon: Sparkles },
-  { type: "SAD", labelKey: "feed.reactionSad", icon: Frown },
-  { type: "ANGRY", labelKey: "feed.reactionAngry", icon: Angry },
+  {
+    type: "LIKE",
+    labelKey: "common.like",
+    icon: ThumbsUp,
+    color: "text-blue-600 dark:text-blue-400",
+    activeBg: "bg-blue-500/15",
+  },
+  {
+    type: "LOVE",
+    labelKey: "feed.reactionLove",
+    icon: Heart,
+    color: "text-rose-500",
+    activeBg: "bg-rose-500/15",
+  },
+  {
+    type: "HAHA",
+    labelKey: "feed.reactionHaha",
+    icon: Laugh,
+    color: "text-amber-500",
+    activeBg: "bg-amber-500/15",
+  },
+  {
+    type: "WOW",
+    labelKey: "feed.reactionWow",
+    icon: Sparkles,
+    color: "text-violet-500",
+    activeBg: "bg-violet-500/15",
+  },
+  {
+    type: "SAD",
+    labelKey: "feed.reactionSad",
+    icon: Frown,
+    color: "text-sky-500",
+    activeBg: "bg-sky-500/15",
+  },
+  {
+    type: "ANGRY",
+    labelKey: "feed.reactionAngry",
+    icon: Angry,
+    color: "text-orange-600 dark:text-orange-400",
+    activeBg: "bg-orange-500/15",
+  },
 ] as const;
 
 export function PostCard({
@@ -72,6 +113,8 @@ export function PostCard({
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [busy, setBusy] = useState(false);
+  // Reaction type to play the pop animation on (set on click).
+  const [popType, setPopType] = useState<string | null>(null);
 
   const isOwn = local.author.id === currentUserId;
 
@@ -82,6 +125,8 @@ export function PostCard({
   }
 
   async function react(type?: string) {
+    setPopType(type ?? "LIKE");
+    const hadReaction = local.myReaction !== null;
     const res = await fetch(`/api/posts/${local.id}/like`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -94,7 +139,10 @@ export function PostCard({
     const data = (await res.json()) as { reacted: boolean; type: string | null };
     update({
       myReaction: data.reacted ? data.type : null,
-      reactionCount: local.reactionCount + (data.reacted ? 1 : -1),
+      // Switching reaction type keeps the count; only adding the first
+      // reaction increments and removing it decrements.
+      reactionCount:
+        local.reactionCount + (data.reacted ? (hadReaction ? 0 : 1) : -1),
     });
   }
 
@@ -175,19 +223,21 @@ export function PostCard({
   }
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-3">
+    <Card className="animate-rise-in overflow-hidden transition-shadow duration-300 hover:shadow-lift dark:hover:shadow-none">
+      <CardHeader className="flex flex-row items-start justify-between space-y-0 p-4 pb-3 sm:p-5 sm:pb-3">
         <div className="flex min-w-0 items-center gap-3">
-          <Avatar className="shrink-0">
+          <span className="bg-brand-gradient shrink-0 rounded-full p-[2.5px]">
+            <Avatar className="h-11 w-11 ring-2 ring-card">
             <AvatarImage
               src={local.author.avatarUrl ?? undefined}
               alt={local.author.name ?? local.author.username}
             />
-            <AvatarFallback>{initials(local.author)}</AvatarFallback>
-          </Avatar>
+              <AvatarFallback>{initials(local.author)}</AvatarFallback>
+            </Avatar>
+          </span>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <Link href={`/profile/${local.author.username}`} className="truncate font-semibold hover:underline">
+              <Link href={`/profile/${local.author.username}`} className="truncate text-[15px] font-bold hover:underline">
                 {local.author.name ?? local.author.username}
               </Link>
               {local.isAnnouncement && (
@@ -214,7 +264,12 @@ export function PostCard({
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label={t("feed.postOptions")}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-10 w-10 shrink-0 rounded-full text-muted-foreground"
+              aria-label={t("feed.postOptions")}
+            >
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
@@ -236,7 +291,7 @@ export function PostCard({
         </DropdownMenu>
       </CardHeader>
 
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-3.5 px-4 pb-4 sm:px-5 sm:pb-5">
         {editing ? (
           <div className="space-y-2">
             <Textarea value={editContent} onChange={(e) => setEditContent(e.target.value)} rows={4} />
@@ -250,7 +305,7 @@ export function PostCard({
             </div>
           </div>
         ) : (
-          <p className="whitespace-pre-wrap text-sm leading-relaxed">{local.content}</p>
+          <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{local.content}</p>
         )}
 
         {local.linkUrl && (
@@ -259,7 +314,7 @@ export function PostCard({
             target="_blank"
             rel="noopener noreferrer"
             dir="ltr"
-            className="block truncate rounded-md border bg-muted px-3 py-2 text-start text-sm text-primary hover:underline"
+            className="block truncate rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 text-start text-sm font-medium text-primary transition-colors hover:bg-primary/10 hover:underline"
           >
             {local.linkUrl}
           </a>
@@ -269,28 +324,50 @@ export function PostCard({
           <div className="grid gap-2">
             {local.media.map((m) =>
               m.type === "VIDEO" ? (
-                <video key={m.id} src={m.url} controls className="max-h-96 w-full rounded-md" />
+                <video key={m.id} src={m.url} controls className="max-h-[28rem] w-full rounded-3xl border border-border/50 bg-black/5 object-cover" />
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={m.id} src={m.url} alt="" className="max-h-96 w-full rounded-lg object-cover" />
+                <img key={m.id} src={m.url} alt="" loading="lazy" className="max-h-[28rem] w-full rounded-3xl border border-border/50 object-cover" />
               ),
             )}
           </div>
         )}
 
-        {/* Action bar wraps on phones: Like + reaction icons on one line,
-            Comment / Share / Save drop to the next line instead of
-            overflowing the card (the whole row is wider than 390px). */}
-        <div className="flex flex-wrap items-center gap-1 border-t pt-2">
-          <div className="flex flex-wrap items-center gap-1">
+        {/*
+          Action bar: reaction cluster (Like + the five other existing
+          reactions, each with its signature colour and a pop animation
+          on tap) and Comment / Share / Save pills. Wraps on phones so
+          nothing overflows the card at 390px.
+        */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-t border-border/60 pt-3">
+          <div className="flex items-center gap-0.5 rounded-full bg-muted/70 p-1">
             <Button
-              variant={local.myReaction ? "secondary" : "ghost"}
+              variant="ghost"
               size="sm"
-              className="rounded-full"
+              aria-pressed={local.myReaction !== null}
+              className={`h-10 rounded-full px-3 font-bold hover:bg-card ${
+                local.myReaction
+                  ? (REACTIONS.find((r) => r.type === local.myReaction)
+                      ?.color ?? "text-primary")
+                  : "text-muted-foreground"
+              }`}
               onClick={() => react()}
               aria-label={t("common.like")}
             >
-              <ThumbsUp className={local.myReaction ? "text-primary" : undefined} />
+              {(() => {
+                const Active =
+                  REACTIONS.find((r) => r.type === local.myReaction) ??
+                  REACTIONS[0];
+                const Icon = Active.icon;
+                return (
+                  <Icon
+                    key={popType ?? "idle"}
+                    className={`size-5 ${
+                      popType === Active.type ? "animate-reaction-pop" : ""
+                    } ${local.myReaction === "LOVE" ? "fill-current" : ""}`}
+                  />
+                );
+              })()}
               {t(
                 REACTIONS.find((r) => r.type === local.myReaction)?.labelKey ??
                   "common.like",
@@ -299,39 +376,71 @@ export function PostCard({
             {REACTIONS.filter((r) => r.type !== "LIKE").map((r) => (
               <Button
                 key={r.type}
-                variant={local.myReaction === r.type ? "secondary" : "ghost"}
+                variant="ghost"
                 size="sm"
+                aria-pressed={local.myReaction === r.type}
                 title={t(r.labelKey)}
                 aria-label={t(r.labelKey)}
                 onClick={() => react(r.type)}
+                className={`h-10 w-10 rounded-full p-0 hover:bg-card ${r.color} ${
+                  local.myReaction === r.type ? `${r.activeBg} shadow-soft` : ""
+                }`}
               >
-                <r.icon className="size-4" />
+                <r.icon
+                  key={popType === r.type ? "pop" : "idle"}
+                  className={`size-5 ${
+                    popType === r.type ? "animate-reaction-pop" : ""
+                  } ${
+                    r.type === "LOVE" && local.myReaction === "LOVE"
+                      ? "fill-current"
+                      : ""
+                  }`}
+                />
               </Button>
             ))}
           </div>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs font-semibold tabular-nums text-muted-foreground">
             {t(local.reactionCount === 1 ? "feed.reactionsOne" : "feed.reactionsOther", {
               count: local.reactionCount,
             })}
           </span>
-          <div className="ms-auto flex items-center gap-1">
+          <div className="ms-auto flex items-center gap-1.5">
             <Button
               variant="ghost"
               size="sm"
-              className="rounded-full"
+              aria-expanded={showComments}
+              className={`h-10 rounded-full px-3 font-semibold hover:bg-primary/10 hover:text-primary ${
+                showComments ? "bg-primary/10 text-primary" : "text-muted-foreground"
+              }`}
               onClick={() => setShowComments((v) => !v)}
               aria-label={t(
                 local.commentCount === 1 ? "feed.commentsOne" : "feed.commentsOther",
                 { count: local.commentCount },
               )}
             >
-              <MessageCircle /> {local.commentCount}
+              <MessageCircle className="size-5" />
+              <span className="tabular-nums">{local.commentCount}</span>
             </Button>
-            <Button variant="ghost" size="sm" className="rounded-full" onClick={() => setShareOpen(true)}>
-              <Share2 /> {t("common.share")}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-10 rounded-full px-3 font-semibold text-muted-foreground hover:bg-violet-500/10 hover:text-violet-600 dark:hover:text-violet-400"
+              onClick={() => setShareOpen(true)}
+            >
+              <Share2 className="size-5" /> {t("common.share")}
             </Button>
-            <Button variant={local.isSaved ? "secondary" : "ghost"} size="sm" className="rounded-full" onClick={toggleSave}>
-              <Bookmark className={local.isSaved ? "fill-current" : undefined} />
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-pressed={local.isSaved}
+              className={`h-10 rounded-full px-3 font-semibold hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 ${
+                local.isSaved
+                  ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                  : "text-muted-foreground"
+              }`}
+              onClick={toggleSave}
+            >
+              <Bookmark className={`size-5 ${local.isSaved ? "fill-current" : ""}`} />
               {local.isSaved ? t("feed.saved") : t("common.save")}
             </Button>
           </div>
